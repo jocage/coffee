@@ -41,7 +41,7 @@ export function RecipeCard({
                 className="mt-1 shrink-0 text-[var(--text-dim)]"
               />
             </div>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">{recipe.author.displayName}</p>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">{recipe.sourceRecipe?.author ?? recipe.author.displayName}</p>
             <p className="mt-3 line-clamp-2 text-xs leading-5 text-[var(--text-muted)]">
               {recipe.subtitle || recipe.flavorNotes.join(", ")}
             </p>
@@ -57,7 +57,7 @@ export function RecipeCard({
                 </span>
                 <span>
                   <Thermometer size={13} aria-hidden />
-                  {recipe.temperatureCelsius} °C
+                  {recipe.sourceRecipe?.temperature ?? `${recipe.temperatureCelsius} °C`}
                 </span>
               </div>
             )}

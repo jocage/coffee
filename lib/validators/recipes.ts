@@ -8,7 +8,10 @@ export const brewMethodSchema = z.enum([
   "AeroPress",
   "Espresso",
   "French Press",
-  "Switch"
+  "Switch",
+  "April",
+  "OREA",
+  "Timemore"
 ]);
 
 export const recipeStepInputSchema = z.object({

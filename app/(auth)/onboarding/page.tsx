@@ -6,7 +6,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form";
 import { MediaUploadField } from "@/components/media/media-upload-field";
 import { getCurrentUser } from "@/lib/data/queries";
 
-const methods = ["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"];
+const methods = ["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"];
 
 export default async function OnboardingPage() {
   const user = await getCurrentUser();

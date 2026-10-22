@@ -579,9 +579,12 @@ function inferMethodFromGear(gear: GearItem): BrewMethod | undefined {
   const text = `${gear.brand} ${gear.model} ${gear.name}`.toLowerCase();
   if (text.includes("kalita") || text.includes("wave")) return "Kalita";
   if (text.includes("origami")) return "Origami";
+  if (text.includes("switch")) return "Switch";
+  if (text.includes("april")) return "April";
+  if (text.includes("orea")) return "OREA";
+  if (text.includes("timemore") || text.includes("b75")) return "Timemore";
   if (text.includes("v60")) return "V60";
   if (text.includes("aeropress")) return "AeroPress";
-  if (text.includes("switch")) return "Switch";
   if (text.includes("french")) return "French Press";
 
   return undefined;

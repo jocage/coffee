@@ -6,7 +6,7 @@ export type RecipeSetupMatch = {
   reasons: string[];
 };
 
-const POUR_OVER_METHODS = new Set(["V60", "Origami", "Kalita", "Switch"]);
+const POUR_OVER_METHODS = new Set(["V60", "Origami", "Kalita", "Switch", "April", "OREA", "Timemore"]);
 
 export function getRecipeSetupMatch(
   recipe: Recipe,

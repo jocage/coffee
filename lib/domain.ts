@@ -13,7 +13,10 @@ export type BrewMethod =
   | "AeroPress"
   | "Espresso"
   | "French Press"
-  | "Switch";
+  | "Switch"
+  | "April"
+  | "OREA"
+  | "Timemore";
 export type RoastLevel = "light" | "medium-light" | "medium" | "medium-dark" | "dark";
 export type GearType = "grinder" | "dripper" | "filter" | "kettle" | "scale" | "server";
 
@@ -49,7 +52,28 @@ export type UserProfile = {
   };
 };
 
+export type AtlasRecipe = {
+  id: string;
+  title: string;
+  author: string;
+  brewer: string;
+  type: string;
+  temperature: string;
+  drawdown: string;
+  filter: string;
+  steps: Array<{
+    when: string;
+    action: string;
+    totalG: number | null;
+    startSeconds: number | null;
+    timingIsExact: boolean;
+  }>;
+  [key: string]: unknown;
+};
+
 export type RecipeStep = {
+  sourceTiming?: string;
+  sourceWaterUnknown?: boolean;
   id: string;
   label: string;
   startsAtSeconds: number;
@@ -127,6 +151,7 @@ export type DripperCatalogItem = {
 
 export type Recipe = {
   id: string;
+  sourceRecipe?: AtlasRecipe;
   parentRecipeId?: string;
   slug: string;
   title: string;

@@ -79,7 +79,7 @@ export function RecipeForm({
           <div className="col-span-2">
             <Label htmlFor="method">Brew method</Label>
             <Select id="method" name="method" defaultValue={recipe?.method ?? "V60"}>
-              {["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"].map(
+              {["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"].map(
                 (method) => (
                   <option key={method} value={method}>
                     {method}

@@ -61,8 +61,8 @@ export function FeedCard({ item }: { item: FeedItem }) {
         <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
           <Badge className="bg-[var(--background-elevated)]/95">{method}</Badge>
           <Badge className="bg-[var(--background-elevated)]/95">{doseGrams}g</Badge>
-          <Badge className="bg-[var(--background-elevated)]/95">{formatDuration(totalTime)}</Badge>
-          <Badge className="bg-[var(--background-elevated)]/95">{temperature}C</Badge>
+          <Badge className="bg-[var(--background-elevated)]/95">{item.type === "recipe" ? item.recipe.sourceRecipe?.drawdown ?? formatDuration(totalTime) : formatDuration(totalTime)}</Badge>
+          <Badge className="bg-[var(--background-elevated)]/95">{item.type === "recipe" ? item.recipe.sourceRecipe?.temperature ?? `${temperature}C` : `${temperature}C`}</Badge>
         </div>
       </Link>
       <div className="flex items-center justify-between gap-2 p-3">

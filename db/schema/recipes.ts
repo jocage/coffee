@@ -9,6 +9,7 @@ import {
   timestamp,
   uniqueIndex
 } from "drizzle-orm/pg-core";
+import type { AtlasRecipe } from "@/lib/domain";
 import { user } from "@/db/schema/auth";
 import { coffeeBeans } from "@/db/schema/coffee";
 import { gearItems } from "@/db/schema/gear";
@@ -21,7 +22,10 @@ export const brewMethodEnum = pgEnum("brew_method", [
   "AeroPress",
   "Espresso",
   "French Press",
-  "Switch"
+  "Switch",
+  "April",
+  "OREA",
+  "Timemore"
 ]);
 export const remixPolicyEnum = pgEnum("remix_policy", ["none", "with_credit", "ask_permission"]);
 export const commentPolicyEnum = pgEnum("comment_policy", ["disabled", "followers", "public"]);
@@ -34,6 +38,7 @@ export const recipes = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     coffeeId: text("coffee_id").references(() => coffeeBeans.id, { onDelete: "set null" }),
+    sourceRecipe: jsonb("source_recipe").$type<AtlasRecipe>(),
     parentRecipeId: text("parent_recipe_id"),
     slug: text("slug").notNull(),
     title: text("title").notNull(),

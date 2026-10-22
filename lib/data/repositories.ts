@@ -1074,6 +1074,7 @@ export async function updateRecipeInDb(input: {
   const [updated] = await db
     .update(recipesTable)
     .set({
+      sourceRecipe: null,
       slug: slugify(input.title),
       title: input.title,
       subtitle: input.subtitle ?? "",
@@ -3330,6 +3331,7 @@ function mapRecipe(
 
   return {
     id: row.id,
+    sourceRecipe: row.sourceRecipe ?? undefined,
     parentRecipeId: row.parentRecipeId ?? undefined,
     slug: row.slug,
     title: row.title,
@@ -3358,7 +3360,7 @@ function mapRecipe(
       balance: row.tasteProfile.balance ?? 0,
       finish: row.tasteProfile.finish ?? 0
     },
-    steps: steps.length > 0 ? steps : seedRecipes[0].steps,
+    steps: steps.map((step, index) => ({ ...step, label: row.sourceRecipe?.steps[index]?.action ?? step.label, sourceTiming: row.sourceRecipe?.steps[index]?.when, sourceWaterUnknown: row.sourceRecipe?.steps[index]?.totalG === null })),
     gear,
     stats: row.stats,
     createdAt: row.createdAt.toISOString(),

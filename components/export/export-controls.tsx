@@ -425,8 +425,8 @@ async function drawRecipeCard(
       const metrics = [
         ["DOSE", `${recipe.doseGrams} g`],
         ["WATER", `${recipe.waterGrams} g`],
-        ["TEMP", `${recipe.temperatureCelsius} °C`],
-        ["TIME", formatDuration(recipe.totalTimeSeconds)]
+        ["TEMP", recipe.sourceRecipe?.temperature ?? `${recipe.temperatureCelsius} °C`],
+        ["TIME", recipe.sourceRecipe?.drawdown ?? formatDuration(recipe.totalTimeSeconds)]
       ];
       metrics.forEach(([label, value], index) => {
         const x = margin + (index * (width - margin * 2)) / 4;
@@ -442,7 +442,7 @@ async function drawRecipeCard(
       fitText(
         recipe.steps
           .slice(0, 3)
-          .map((step) => `${formatDuration(step.startsAtSeconds)} ${step.label}`)
+          .map((step) => `${step.sourceTiming ?? formatDuration(step.startsAtSeconds)} ${step.label}`)
           .join("    "),
         margin,
         y + width * 0.025,

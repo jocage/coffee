@@ -4,7 +4,13 @@ import { ArrowRight } from "lucide-react";
 import type { Recipe } from "@/lib/domain";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "@/lib/format";
-export function RecipeHero({ recipe }: { recipe: Recipe }) {
+export function RecipeHero({
+  recipe,
+  hideAction = false
+}: {
+  recipe: Recipe;
+  hideAction?: boolean;
+}) {
   return (
     <div className="detail-hero stagger">
       <div className="detail-photo">
@@ -21,7 +27,8 @@ export function RecipeHero({ recipe }: { recipe: Recipe }) {
         <p className="page-eyebrow">Recipe</p>
         <h1>{recipe.title}</h1>
         <p className="mt-4 text-sm text-[var(--text-muted)]">
-          {recipe.author.displayName} · {recipe.method}
+          {recipe.sourceRecipe?.author ?? recipe.author.displayName} ·{" "}
+          {recipe.sourceRecipe?.brewer ?? recipe.method}
         </p>
         <p className="mt-5 text-sm leading-7 text-[var(--text-muted)]">{recipe.description}</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -38,8 +45,8 @@ export function RecipeHero({ recipe }: { recipe: Recipe }) {
           {[
             ["Dose", `${recipe.doseGrams} g`],
             ["Water", `${recipe.waterGrams} g`],
-            ["Temperature", `${recipe.temperatureCelsius} °C`],
-            ["Total time", formatDuration(recipe.totalTimeSeconds)]
+            ["Temperature", recipe.sourceRecipe?.temperature ?? `${recipe.temperatureCelsius} °C`],
+            ["Total time", recipe.sourceRecipe?.drawdown ?? formatDuration(recipe.totalTimeSeconds)]
           ].map(([label, value]) => (
             <div key={label}>
               <dt>{value}</dt>
@@ -47,12 +54,14 @@ export function RecipeHero({ recipe }: { recipe: Recipe }) {
             </div>
           ))}
         </dl>
-        <Link href={`/brew/${recipe.id}`}>
-          <Button className="w-full" size="lg">
-            Use this recipe
-            <ArrowRight size={17} aria-hidden />
-          </Button>
-        </Link>
+        {!hideAction && (
+          <Link href={`/brew/${recipe.id}`}>
+            <Button className="w-full" size="lg">
+              Use this recipe
+              <ArrowRight size={17} aria-hidden />
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );

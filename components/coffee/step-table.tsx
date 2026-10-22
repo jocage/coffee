@@ -21,9 +21,9 @@ export function StepTable({ steps }: { steps: RecipeStep[] }) {
                 <span className="mr-2 inline-grid h-5 w-5 place-items-center rounded bg-white/8 text-xs">{index + 1}</span>
                 {step.label}
               </td>
-              <td className="py-3 pr-3 text-[var(--text-muted)]">{formatDuration(step.startsAtSeconds)}</td>
+              <td className="py-3 pr-3 text-[var(--text-muted)]">{step.sourceTiming ?? formatDuration(step.startsAtSeconds)}</td>
               <td className="py-3 pr-3 text-[var(--text-muted)]">{step.pourGrams ? `${step.pourGrams} g` : "-"}</td>
-              <td className="py-3 pr-3 text-[var(--text-muted)]">{step.cumulativeWaterGrams} g</td>
+              <td className="py-3 pr-3 text-[var(--text-muted)]">{step.sourceWaterUnknown ? "—" : `${step.cumulativeWaterGrams} g`}</td>
               <td className="py-3 text-[var(--text-muted)]">{step.cue}</td>
             </tr>
           ))}

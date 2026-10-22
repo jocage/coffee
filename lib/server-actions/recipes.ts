@@ -23,7 +23,10 @@ const brewMethods: BrewMethod[] = [
   "AeroPress",
   "Espresso",
   "French Press",
-  "Switch"
+  "Switch",
+  "April",
+  "OREA",
+  "Timemore"
 ];
 const visibilities: Visibility[] = ["private", "unlisted", "followers", "public"];
 

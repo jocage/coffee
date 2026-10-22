@@ -31,7 +31,10 @@ const methodFilters: Array<{ value: BrewMethod | "all"; label: string }> = [
   { value: "AeroPress", label: "AeroPress" },
   { value: "Espresso", label: "Espresso" },
   { value: "French Press", label: "French Press" },
-  { value: "Switch", label: "Switch" }
+  { value: "Switch", label: "Switch" },
+  { value: "April", label: "April" },
+  { value: "OREA", label: "OREA" },
+  { value: "Timemore", label: "Timemore" }
 ];
 
 export default async function RecipesPage({

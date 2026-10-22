@@ -10,7 +10,7 @@ import type {
   Visibility
 } from "@/lib/domain";
 
-const methods = ["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"];
+const methods = ["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"];
 type GrinderDefaults = Pick<
   GrinderCatalogItem,
   "name" | "brand" | "model" | "grinderDrive" | "burrType" | "filterRange" | "notes" | "imageUrl"

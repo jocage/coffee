@@ -1,3 +1,5 @@
+import { RecipeHero } from "@/components/coffee/recipe-hero";
+import { StepTable } from "@/components/coffee/step-table";
 import { notFound } from "next/navigation";
 import { LiveBrewMode } from "@/components/brews/live-brew-mode";
 import { getRecipeById } from "@/lib/data/queries";
@@ -8,6 +10,24 @@ export default async function BrewModePage({ params }: { params: Promise<{ recip
 
   if (!recipe) {
     notFound();
+  }
+
+  if (
+    recipe.sourceRecipe &&
+    (recipe.temperatureCelsius <= 0 ||
+      recipe.totalTimeSeconds <= 0 ||
+      recipe.sourceRecipe.steps.some((step) => !step.timingIsExact || step.startSeconds === null))
+  ) {
+    return (
+      <div className="space-y-6">
+        <p className="text-sm text-[var(--text-muted)]">
+          Follow the source timing and conditions below. Edit the recipe to set fixed timings and
+          temperature for the automatic brew timer.
+        </p>
+        <RecipeHero recipe={recipe} hideAction />
+        <StepTable steps={recipe.steps} />
+      </div>
+    );
   }
 
   return <LiveBrewMode recipe={recipe} />;

@@ -10,7 +10,10 @@ const brewMethods = [
   "AeroPress",
   "Espresso",
   "French Press",
-  "Switch"
+  "Switch",
+  "April",
+  "OREA",
+  "Timemore"
 ] as const;
 
 export function BrewLogForm({

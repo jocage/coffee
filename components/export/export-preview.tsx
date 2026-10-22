@@ -99,8 +99,8 @@ export function ExportPreview({
                     {[
                       ["Dose", `${recipe.doseGrams} g`],
                       ["Water", `${recipe.waterGrams} g`],
-                      ["Temp", `${recipe.temperatureCelsius} °C`],
-                      ["Time", formatDuration(recipe.totalTimeSeconds)]
+                      ["Temp", recipe.sourceRecipe?.temperature ?? `${recipe.temperatureCelsius} °C`],
+                      ["Time", recipe.sourceRecipe?.drawdown ?? formatDuration(recipe.totalTimeSeconds)]
                     ].map(([label, value]) => (
                       <div key={label}>
                         <dt>{label}</dt>
@@ -118,7 +118,7 @@ export function ExportPreview({
                   >
                     {recipe.steps.slice(0, 3).map((step) => (
                       <span key={step.id}>
-                        {formatDuration(step.startsAtSeconds)} {step.label}
+                        {step.sourceTiming ?? formatDuration(step.startsAtSeconds)} {step.label}
                       </span>
                     ))}
                   </div>

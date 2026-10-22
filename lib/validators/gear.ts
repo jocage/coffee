@@ -19,7 +19,7 @@ export const gearInputSchema = z.object({
   notes: z.string().trim().max(600).optional(),
   imageUrl: z.string().trim().optional(),
   defaultForMethod: z
-    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"])
+    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"])
     .optional(),
   visibility: visibilitySchema.default("private")
 });
@@ -43,7 +43,7 @@ export const grinderCatalogInputSchema = z.object({
 export const addGrinderFromCatalogSchema = z.object({
   catalogItemId: z.string().min(1),
   defaultForMethod: z
-    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"])
+    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"])
     .optional(),
   visibility: visibilitySchema.default("private")
 });
@@ -63,7 +63,7 @@ export const dripperCatalogInputSchema = z.object({
 export const addDripperFromCatalogSchema = z.object({
   catalogItemId: z.string().min(1),
   defaultForMethod: z
-    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch"])
+    .enum(["V60", "Origami", "Kalita", "AeroPress", "Espresso", "French Press", "Switch", "April", "OREA", "Timemore"])
     .optional(),
   visibility: visibilitySchema.default("private")
 });

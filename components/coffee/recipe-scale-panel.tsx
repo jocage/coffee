@@ -102,7 +102,7 @@ export function RecipeScalePanel({ recipe }: { recipe: Recipe }) {
           ["Coffee", `${doseGrams}g`],
           ["Water", `${waterGrams}g`],
           ["Ratio", formatRatio(doseGrams, waterGrams)],
-          ["Time", formatDuration(recipe.totalTimeSeconds)]
+          ["Time", recipe.sourceRecipe?.drawdown ?? formatDuration(recipe.totalTimeSeconds)]
         ].map(([label, value]) => (
           <div key={label} className="rounded-[var(--radius-sm)] bg-white/5 p-3">
             <dt className="text-xs text-[var(--text-dim)]">{label}</dt>
