@@ -156,7 +156,9 @@ export function MediaUploadField({
         }}
       />
       <input type="hidden" name={urlFieldName} value={upload?.publicUrl ?? ""} />
-      {assetFieldName ? <input type="hidden" name={assetFieldName} value={upload?.assetId ?? ""} /> : null}
+      {assetFieldName ? (
+        <input type="hidden" name={assetFieldName} value={upload?.assetId ?? ""} />
+      ) : null}
       <button
         type="button"
         className="focus-ring relative grid min-h-44 overflow-hidden rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-white/5 text-left"
@@ -169,25 +171,54 @@ export function MediaUploadField({
         }}
       >
         {upload?.publicUrl ? (
-          <Image src={upload.publicUrl} alt="" fill sizes="420px" className="object-cover" unoptimized />
+          <Image
+            src={upload.publicUrl}
+            alt=""
+            fill
+            sizes="420px"
+            className="object-cover"
+            unoptimized
+          />
         ) : (
           <span className="flex flex-col items-center justify-center gap-3 p-5 text-center text-sm text-[var(--text-muted)]">
-            {isPending ? <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" aria-hidden /> : <ImagePlus className="h-7 w-7 text-[var(--accent)]" aria-hidden />}
-            <span className="font-semibold text-[var(--text)]">{isPending ? "Uploading..." : label}</span>
+            {isPending ? (
+              <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" aria-hidden />
+            ) : (
+              <ImagePlus className="h-7 w-7 text-[var(--accent)]" aria-hidden />
+            )}
+            <span className="font-semibold text-[var(--text)]">
+              {isPending ? "Uploading..." : label}
+            </span>
             <span>Drop an image here or choose a file.</span>
           </span>
         )}
       </button>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        {error ? <p role="alert" className="text-sm text-[var(--danger)]">{error}</p> : <p className="text-xs text-[var(--text-dim)]">JPEG, PNG, WebP or HEIC. Max 15 MB.</p>}
+        {error ? (
+          <p role="alert" className="text-sm text-[var(--danger)]">
+            {error}
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--text-dim)]">JPEG, PNG, WebP or HEIC. Max 15 MB.</p>
+        )}
         {upload ? (
-          <Button type="button" variant="ghost" size="sm" icon={<X className="h-4 w-4" aria-hidden />} onClick={() => setUpload(null)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon={<X className="h-4 w-4" aria-hidden />}
+            onClick={() => setUpload(null)}
+          >
             Remove
           </Button>
         ) : null}
       </div>
       {crop ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[#10100f] p-4 shadow-2xl" role="dialog" aria-label={`${label} crop`}>
+        <div
+          className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background-elevated)] p-4 shadow-2xl"
+          role="dialog"
+          aria-label={`${label} crop`}
+        >
           <div
             className="relative mx-auto aspect-square max-w-sm overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-black"
             style={{
@@ -198,9 +229,30 @@ export function MediaUploadField({
             }}
           />
           <div className="mt-4 grid gap-3">
-            <RangeControl label="Zoom" min={1} max={3} step={0.05} value={zoom} onChange={setZoom} />
-            <RangeControl label="Horizontal" min={-50} max={50} step={1} value={offsetX} onChange={setOffsetX} />
-            <RangeControl label="Vertical" min={-50} max={50} step={1} value={offsetY} onChange={setOffsetY} />
+            <RangeControl
+              label="Zoom"
+              min={1}
+              max={3}
+              step={0.05}
+              value={zoom}
+              onChange={setZoom}
+            />
+            <RangeControl
+              label="Horizontal"
+              min={-50}
+              max={50}
+              step={1}
+              value={offsetX}
+              onChange={setOffsetX}
+            />
+            <RangeControl
+              label="Vertical"
+              min={-50}
+              max={50}
+              step={1}
+              value={offsetY}
+              onChange={setOffsetY}
+            />
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button
@@ -215,7 +267,12 @@ export function MediaUploadField({
             >
               Cancel
             </Button>
-            <Button type="button" icon={<Upload className="h-4 w-4" aria-hidden />} disabled={isPending} onClick={uploadCroppedFile}>
+            <Button
+              type="button"
+              icon={<Upload className="h-4 w-4" aria-hidden />}
+              disabled={isPending}
+              onClick={uploadCroppedFile}
+            >
               {isPending ? "Uploading..." : "Upload crop"}
             </Button>
           </div>
@@ -259,7 +316,12 @@ function RangeControl({
   );
 }
 
-async function cropImage(file: File, zoom: number, offsetX: number, offsetY: number): Promise<File> {
+async function cropImage(
+  file: File,
+  zoom: number,
+  offsetX: number,
+  offsetY: number
+): Promise<File> {
   if (file.type === "image/heic") {
     return file;
   }
@@ -281,11 +343,25 @@ async function cropImage(file: File, zoom: number, offsetX: number, offsetY: num
     throw new Error("Could not prepare image crop.");
   }
 
-  context.drawImage(bitmap, sourceX, sourceY, sourceSize, sourceSize, 0, 0, canvas.width, canvas.height);
+  context.drawImage(
+    bitmap,
+    sourceX,
+    sourceY,
+    sourceSize,
+    sourceSize,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
   bitmap.close();
 
   const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("Could not export cropped image."))), "image/jpeg", 0.9);
+    canvas.toBlob(
+      (result) => (result ? resolve(result) : reject(new Error("Could not export cropped image."))),
+      "image/jpeg",
+      0.9
+    );
   });
   const name = file.name.replace(/\.[^.]+$/, "") || "upload";
   return new File([blob], `${name}-crop.jpg`, { type: "image/jpeg" });

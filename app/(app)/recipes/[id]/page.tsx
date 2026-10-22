@@ -4,6 +4,7 @@ import { Edit, Share2, Trash2 } from "lucide-react";
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { RecipeHero } from "@/components/coffee/recipe-hero";
 import { RecipeScalePanel } from "@/components/coffee/recipe-scale-panel";
 import { CommentThread } from "@/components/social/comment-thread";
 import { getCommentsForTarget, getOwnedRecipeById } from "@/lib/data/queries";
@@ -25,15 +26,15 @@ export default async function OwnerRecipePage({ params }: { params: Promise<{ id
       <div className="mb-4">
         <BackButton fallbackHref="/recipes" />
       </div>
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="serif text-4xl">{recipe.title}</h1>
+          <p className="page-eyebrow">Your recipe</p>
           <p className="text-sm text-[var(--text-muted)]">
             Owner view · {recipe.visibility}
             {recipe.parentRecipeId ? ` · Remix of ${recipe.parentRecipeId}` : ""}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href={`/recipes/${recipe.id}/edit`}>
             <Button variant="secondary" icon={<Edit className="h-4 w-4" aria-hidden />}>
               Edit
@@ -55,6 +56,7 @@ export default async function OwnerRecipePage({ params }: { params: Promise<{ id
           </form>
         </div>
       </div>
+      <RecipeHero recipe={recipe} />
       <RecipeScalePanel recipe={recipe} />
       <Card className="mt-5">
         <CommentThread

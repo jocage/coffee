@@ -19,7 +19,8 @@ export function BrewLogForm({
   defaultRecipeId,
   defaultVisibility = "private",
   brewLog,
-  submitLabel = "Save Brew Log"
+  actualSettings,
+  submitLabel = "Save to journal"
 }: {
   recipes: Recipe[];
   coffees: CoffeeBean[];
@@ -27,6 +28,13 @@ export function BrewLogForm({
   defaultVisibility?: Visibility;
   brewLog?: BrewLog;
   submitLabel?: string;
+  actualSettings?: {
+    dose?: string;
+    water?: string;
+    temperature?: string;
+    grind?: string;
+    time?: string;
+  };
 }) {
   const selectedRecipe =
     brewLog?.recipe ?? recipes.find((recipe) => recipe.id === defaultRecipeId) ?? recipes[0];
@@ -77,12 +85,22 @@ export function BrewLogForm({
       <Field
         id="doseGrams"
         label="Dose (g)"
-        value={String(brewLog?.doseGrams ?? selectedRecipe?.doseGrams ?? 18)}
+        value={String(
+          brewLog?.doseGrams ??
+            bounded(actualSettings?.dose, 1, 80) ??
+            selectedRecipe?.doseGrams ??
+            18
+        )}
       />
       <Field
         id="waterGrams"
         label="Water in / total water (g)"
-        value={String(brewLog?.waterGrams ?? selectedRecipe?.waterGrams ?? 36)}
+        value={String(
+          brewLog?.waterGrams ??
+            bounded(actualSettings?.water, 20, 1500) ??
+            selectedRecipe?.waterGrams ??
+            36
+        )}
       />
       <Field
         id="outputGrams"
@@ -99,12 +117,22 @@ export function BrewLogForm({
       <Field
         id="temperatureCelsius"
         label="Temp (C)"
-        value={String(brewLog?.temperatureCelsius ?? selectedRecipe?.temperatureCelsius ?? 93)}
+        value={String(
+          brewLog?.temperatureCelsius ??
+            bounded(actualSettings?.temperature, 60, 100) ??
+            selectedRecipe?.temperatureCelsius ??
+            93
+        )}
       />
       <Field
         id="brewTimeSeconds"
         label="Brew time (s)"
-        value={String(brewLog?.brewTimeSeconds ?? selectedRecipe?.totalTimeSeconds ?? 30)}
+        value={String(
+          brewLog?.brewTimeSeconds ??
+            bounded(actualSettings?.time, 0, 86400) ??
+            selectedRecipe?.totalTimeSeconds ??
+            30
+        )}
       />
       <Field
         id="pressureBars"
@@ -118,7 +146,12 @@ export function BrewLogForm({
           id="grindSetting"
           name="grindSetting"
           placeholder="C40 42 clicks, Niche 18, EK43 9.0, 650 microns"
-          defaultValue={brewLog?.grindSetting ?? selectedRecipe?.grindSetting ?? ""}
+          defaultValue={
+            brewLog?.grindSetting ??
+            actualSettings?.grind?.slice(0, 200) ??
+            selectedRecipe?.grindSetting ??
+            ""
+          }
         />
       </div>
       <div>
@@ -137,7 +170,8 @@ export function BrewLogForm({
         <Textarea
           id="tastingNotes"
           name="tastingNotes"
-          defaultValue={brewLog?.tastingNotes ?? "Tasted very clean with floral notes."}
+          placeholder="Sweetness, acidity, texture… What stood out?"
+          defaultValue={brewLog?.tastingNotes ?? ""}
         />
       </div>
       <div>
@@ -186,4 +220,10 @@ function Field({
       />
     </div>
   );
+}
+
+function bounded(value: string | undefined, min: number, max: number) {
+  if (!value) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= min && number <= max ? number : undefined;
 }

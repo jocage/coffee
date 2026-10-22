@@ -57,7 +57,7 @@ function Bubble({ body, align }: { body: string; align: "left" | "right" }) {
     <p
       className={
         align === "right"
-          ? "ml-auto max-w-[82%] rounded-[var(--radius-sm)] bg-[var(--accent)] p-3 text-sm text-black"
+          ? "ml-auto max-w-[82%] rounded-[var(--radius-sm)] bg-[var(--accent)] p-3 text-sm text-[var(--color-on-accent)]"
           : "max-w-[82%] rounded-[var(--radius-sm)] bg-white/8 p-3 text-sm"
       }
     >

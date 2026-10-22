@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-22",
+  "framework": "Next.js 16 / React 19 / Tailwind 4",
+  "original_fonts": "Inter system stack + Georgia display; no bundled font files",
+  "original_palette": "espresso dark / copper",
+  "original_motion": "CSS transitions; no animation library",
+  "spacing": "Tailwind 4-point scale",
+  "approved_change": "STEEP concept boards 2 and 4; neutral grotesque, warm paper, vermilion, rich native interface motion",
+  "system": "design.md / tokens.css / app/steep.css"
+}

@@ -1,4 +1,6 @@
-# Coffee Journey — Product Spec & Design Brief
+# STEEP — Product Spec & Design Brief
+
+> October 2026 update: the current product and visual direction is STEEP. See [design.md](../design.md) and [SPEC.md §10](SPEC.md#10-design-system). The earlier dark/social direction below is historical context.
 
 **Tagline:** Every Drop Matters  
 **Tone:** dark, premium, warm, minimal, coffee-focused. No Japanese characters in the UI by default; optional localization can be added later.  
@@ -46,9 +48,11 @@ But Notion creates friction:
 ## 3. Target users
 
 ### Primary user
+
 A coffee enthusiast who brews manually, uses different drippers/grinders/coffees, saves recipes, experiments and wants to share polished recipe cards.
 
 ### Secondary users
+
 - friends/followers opening a shared recipe;
 - other coffee nerds copying/adapting a recipe;
 - future public recipe collectors if the app grows into a community library.
@@ -58,6 +62,7 @@ A coffee enthusiast who brews manually, uses different drippers/grinders/coffees
 ## 4. Core product objects
 
 ### 4.1 Recipe — the main object
+
 A repeatable brew protocol.
 
 Fields:
@@ -88,6 +93,7 @@ Fields:
 - Created by / adapted from
 
 ### 4.2 Brew Step
+
 Structured instructions inside a recipe.
 
 Fields:
@@ -105,6 +111,7 @@ Fields:
 - Visual marker color or icon
 
 ### 4.3 Coffee
+
 A bean/roast entry.
 
 Fields:
@@ -125,6 +132,7 @@ Fields:
 - Photos: bag front, label, roast info
 
 ### 4.4 Brew Session / Tasting Note
+
 A single brew attempt.
 
 Fields:
@@ -152,6 +160,7 @@ Fields:
 ### 4.5 Equipment
 
 #### Grinder
+
 - Name
 - Type: electric / manual
 - Brand
@@ -162,6 +171,7 @@ Fields:
 - Notes
 
 #### Dripper
+
 - Name
 - Brand
 - Material
@@ -170,6 +180,7 @@ Fields:
 - Notes
 
 #### Filter
+
 - Name
 - Brand
 - Shape
@@ -178,6 +189,7 @@ Fields:
 - Notes
 
 #### Kettle, scale, water profile — v2
+
 Useful later for deeper logging.
 
 ---
@@ -185,6 +197,7 @@ Useful later for deeper logging.
 ## 5. Main user flows
 
 ### Flow A — Add recipe
+
 1. Tap **New Recipe**.
 2. Pick method template: V60, Origami, Kalita, Switch, Custom.
 3. Enter dose, water, ratio, temperature, grind, target time.
@@ -193,6 +206,7 @@ Useful later for deeper logging.
 6. Save as private or share-ready.
 
 ### Flow B — Start brew
+
 1. Open recipe.
 2. Tap **Start Brew**.
 3. Choose coffee and grinder setting.
@@ -204,6 +218,7 @@ Useful later for deeper logging.
 9. Brew session is saved to the journal.
 
 ### Flow C — Log tasting note manually
+
 1. Tap **New Brew Log**.
 2. Select coffee + recipe + grinder.
 3. Fill actual variables.
@@ -211,6 +226,7 @@ Useful later for deeper logging.
 5. Save.
 
 ### Flow D — Export/share recipe
+
 1. Open recipe.
 2. Tap **Share / Export**.
 3. Choose format:
@@ -230,6 +246,7 @@ Useful later for deeper logging.
 5. Export PNG/WebP/PDF/MP4 or copy public link.
 
 ### Flow E — Import from Notion
+
 1. Upload Notion CSV exports or import from existing CSV files.
 2. Map databases: Recipes, Coffees, Drippers, Grinders, Tasting Notes.
 3. Match relations by name.
@@ -241,6 +258,7 @@ Useful later for deeper logging.
 ## 6. MVP scope
 
 ### Must-have
+
 - Auth / private workspace
 - Responsive app shell
 - Recipe library
@@ -255,6 +273,7 @@ Useful later for deeper logging.
 - Dark premium design system
 
 ### Should-have
+
 - Recipe versioning
 - Duplicate/adapt recipe
 - Favorite recipes
@@ -265,6 +284,7 @@ Useful later for deeper logging.
 - Basic analytics: best coffee, best recipe, average rating
 
 ### Later
+
 - Native iOS/Android wrapper
 - Community recipe discovery
 - AI taste adjustment assistant
@@ -279,6 +299,7 @@ Useful later for deeper logging.
 ## 7. Information architecture
 
 ### Global navigation
+
 - Home
 - Recipes
 - Brew
@@ -289,11 +310,13 @@ Useful later for deeper logging.
 - Settings
 
 ### Desktop layout
+
 - Left sidebar with navigation and quick create actions.
 - Main content area with dashboard, tables, cards and detail panels.
 - Optional right rail with selected recipe, recent brew or export preview.
 
 ### Mobile layout
+
 - Bottom navigation: Home, Recipes, Brew, Journal, Library.
 - Floating **Start Brew** action on recipe pages.
 - Full-screen brew mode with large time, water target and next action.
@@ -304,6 +327,7 @@ Useful later for deeper logging.
 ## 8. Design direction
 
 ### Visual keywords
+
 - dark navy
 - espresso black
 - warm gold
@@ -315,6 +339,7 @@ Useful later for deeper logging.
 - calm ritual feeling
 
 ### Palette
+
 - Background: `#07111A` / `#101010`
 - Surface: `#0C1A24`
 - Surface elevated: `#102536`
@@ -325,11 +350,13 @@ Useful later for deeper logging.
 - Red warning/acidity accent: `#E06C5F`
 
 ### Typography
+
 - Display: elegant high-contrast serif or strong geometric display for recipe cards.
 - UI: clean sans-serif for app controls.
 - Numbers: tabular numerals for timers, grams and temperature.
 
 ### Motion
+
 - Brewing should feel calm, not gamified.
 - Step marker travels down a vertical timeline.
 - Current pour pulses softly.
@@ -342,9 +369,11 @@ Useful later for deeper logging.
 ## 9. Key screens
 
 ### 9.1 Home dashboard
+
 Purpose: overview and quick actions.
 
 Blocks:
+
 - Hero: Today’s Brew / Continue Recipe
 - Quick Actions: New Coffee, New Recipe, New Brew Log
 - Recent Brews
@@ -353,9 +382,11 @@ Blocks:
 - Stats: average rating, top recipe, brews this week
 
 ### 9.2 Recipes library
+
 Purpose: browse and manage recipes.
 
 Views:
+
 - Cards
 - Table
 - Method board
@@ -363,6 +394,7 @@ Views:
 - Public/shared
 
 Card content:
+
 - Name
 - Method/filter
 - Dose/water/ratio
@@ -373,9 +405,11 @@ Card content:
 - Start Brew button
 
 ### 9.3 Recipe detail
+
 Purpose: recipe as a polished object.
 
 Sections:
+
 - Header with cover, title and favorite/share actions
 - Brew parameters
 - Gear/settings
@@ -386,9 +420,11 @@ Sections:
 - Version history
 
 ### 9.4 Brew mode
+
 Purpose: brewing without distraction.
 
 Mobile-first layout:
+
 - Big timer
 - Current action: “Pour to 120 g”
 - Water total
@@ -399,18 +435,22 @@ Mobile-first layout:
 - End screen: rate, notes, save
 
 ### 9.5 Journal
+
 Purpose: compare results and improve.
 
 Views:
+
 - Chronological brew log
 - Coffee detail history
 - Recipe performance history
 - Taste analytics
 
 ### 9.6 Export studio
+
 Purpose: beautiful output.
 
 Controls:
+
 - Format
 - Theme
 - Background: dark / cream / image / transparent
@@ -423,33 +463,41 @@ Controls:
 ## 10. Export templates
 
 ### Template A — Signature Dark Gold
+
 Inspired by premium coffee recipe posters: dark navy background, gold lines/icons, large white title, recipe hero image, parameter column and step table.
 
 Best for:
+
 - Instagram posts
 - recipe announcement
 - public share image
 
 ### Template B — Story Timer
+
 Vertical 9:16 format with large timeline, current step, grams and finish target.
 
 Best for:
+
 - Instagram stories
 - Reels cover
 - animated brewing guide
 
 ### Template C — Transparent Minimal
+
 Only text, lines, icons and timeline, transparent background.
 
 Best for:
+
 - overlaying on video
 - social clips
 - thumbnails
 
 ### Template D — Paper Recipe Card
+
 Warm paper background, less contrast, print-friendly.
 
 Best for:
+
 - saving as PDF
 - sharing in chats
 - printing
@@ -474,6 +522,7 @@ User
 ```
 
 ### Important relations
+
 - Recipe has many BrewSteps.
 - Recipe has many BrewSessions.
 - Coffee has many BrewSessions.
@@ -486,6 +535,7 @@ User
 ## 12. Technical direction
 
 ### Recommended MVP stack
+
 - Frontend: Next.js + TypeScript
 - Styling: Tailwind or CSS Modules with design tokens
 - Animation: Framer Motion or CSS motion for brew mode
@@ -497,6 +547,7 @@ User
 - PWA: installable mobile web app with offline-friendly brew mode
 
 ### Why this approach
+
 - Web-first matches the “start with the site” direction.
 - PWA gives a native-like brew timer quickly.
 - Postgres handles linked data better than a simple document store.
@@ -507,6 +558,7 @@ User
 ## 13. Database tables
 
 ### recipes
+
 - id
 - user_id
 - name
@@ -532,6 +584,7 @@ User
 - updated_at
 
 ### recipe_steps
+
 - id
 - recipe_id
 - version_id
@@ -547,6 +600,7 @@ User
 - alert_type
 
 ### coffees
+
 - id
 - user_id
 - name
@@ -564,6 +618,7 @@ User
 - image_asset_id
 
 ### brew_sessions
+
 - id
 - user_id
 - coffee_id
@@ -586,6 +641,7 @@ User
 - image_asset_id
 
 ### grinders / drippers / filters
+
 Mirror the existing Notion properties, with optional additional fields later.
 
 ---
@@ -593,21 +649,25 @@ Mirror the existing Notion properties, with optional additional fields later.
 ## 14. Success metrics
 
 ### Activation
+
 - User imports or creates 3+ recipes.
 - User logs first brew.
 - User starts brew mode at least once.
 
 ### Retention
+
 - Brews logged per week.
 - Recipes brewed more than once.
 - Coffee entries with more than one brew session.
 
 ### Sharing
+
 - Recipe card exports per user.
 - Public links created.
 - Shared recipe page views.
 
 ### Quality
+
 - Time to start brew from app open.
 - Export success rate.
 - Mobile brew mode completion rate.
@@ -617,6 +677,7 @@ Mirror the existing Notion properties, with optional additional fields later.
 ## 15. MVP implementation plan
 
 ### Phase 1 — Foundation
+
 - Design tokens
 - App shell
 - Auth
@@ -625,6 +686,7 @@ Mirror the existing Notion properties, with optional additional fields later.
 - Import from CSV
 
 ### Phase 2 — Brew experience
+
 - Step builder
 - Recipe detail
 - Full-screen brew mode
@@ -632,6 +694,7 @@ Mirror the existing Notion properties, with optional additional fields later.
 - Journal timeline
 
 ### Phase 3 — Export/share
+
 - Export studio
 - PNG card rendering
 - Transparent export
@@ -639,6 +702,7 @@ Mirror the existing Notion properties, with optional additional fields later.
 - QR/share links
 
 ### Phase 4 — Polish
+
 - Mobile gestures
 - Haptics/sound settings
 - Recipe versioning
@@ -671,16 +735,15 @@ Mirror the existing Notion properties, with optional additional fields later.
 
 Steps:
 
-| # | Time | Water total | Action |
-|---|------|-------------|--------|
-| 1 | 0:00 | 30 g | Pour 30 g and bloom |
-| 2 | 0:30 | 60 g | Pour to 60 g |
-| 3 | 0:45 | 90 g | Add 30 g |
-| 4 | 1:00 | 120 g | Add 30 g |
-| 5 | 1:15 | 150 g | Add 30 g |
-| 6 | 1:30 | 180 g | Add 30 g |
-| 7 | 1:45 | 210 g | Add 30 g |
-| 8 | 2:00 | 240 g | Drawdown starts to slow |
-| 9 | 2:15 | 270 g | Add 30 g |
-| 10 | 2:30 | 300 g | Finish pouring |
-
+| #   | Time | Water total | Action                  |
+| --- | ---- | ----------- | ----------------------- |
+| 1   | 0:00 | 30 g        | Pour 30 g and bloom     |
+| 2   | 0:30 | 60 g        | Pour to 60 g            |
+| 3   | 0:45 | 90 g        | Add 30 g                |
+| 4   | 1:00 | 120 g       | Add 30 g                |
+| 5   | 1:15 | 150 g       | Add 30 g                |
+| 6   | 1:30 | 180 g       | Add 30 g                |
+| 7   | 1:45 | 210 g       | Add 30 g                |
+| 8   | 2:00 | 240 g       | Drawdown starts to slow |
+| 9   | 2:15 | 270 g       | Add 30 g                |
+| 10  | 2:30 | 300 g       | Finish pouring          |

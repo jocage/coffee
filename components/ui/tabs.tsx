@@ -15,15 +15,21 @@ export function Tabs({ tabs, className }: { tabs: Tab[]; className?: string }) {
     <div className={cn("flex gap-2 overflow-x-auto scrollbar-none", className)} role="tablist">
       {tabs.map((tab) => {
         const className = cn(
-          "focus-ring inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition",
+          "steep-tab focus-ring inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition",
           tab.active
-            ? "border-[var(--accent)] bg-[var(--accent)] text-black"
+            ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--color-on-accent)]"
             : "border-[var(--border)] bg-white/5 text-[var(--text-muted)] hover:text-[var(--text)]"
         );
 
         if (tab.href) {
           return (
-            <Link key={tab.value} href={tab.href} className={className} role="tab" aria-selected={Boolean(tab.active)}>
+            <Link
+              key={tab.value}
+              href={tab.href}
+              className={className}
+              role="tab"
+              aria-selected={Boolean(tab.active)}
+            >
               {tab.icon}
               {tab.label}
             </Link>
@@ -31,7 +37,12 @@ export function Tabs({ tabs, className }: { tabs: Tab[]; className?: string }) {
         }
 
         return (
-          <button key={tab.value} className={className} role="tab" aria-selected={Boolean(tab.active)}>
+          <button
+            key={tab.value}
+            className={className}
+            role="tab"
+            aria-selected={Boolean(tab.active)}
+          >
             {tab.icon}
             {tab.label}
           </button>

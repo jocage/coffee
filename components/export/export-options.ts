@@ -1,4 +1,4 @@
-export type ExportFormatId = "post" | "story" | "transparent";
+export type ExportFormatId = "post" | "story" | "square" | "transparent";
 
 export type ExportFormat = {
   id: ExportFormatId;
@@ -36,18 +36,26 @@ export const formats: ExportFormat[] = [
   {
     id: "post",
     label: "Instagram Post",
-    shortLabel: "Post",
-    detail: "1080 x 1080 px",
+    shortLabel: "4:5",
+    detail: "1080 x 1350 px · 4:5",
     width: 1080,
-    height: 1080
+    height: 1350
   },
   {
     id: "story",
     label: "Instagram Story",
-    shortLabel: "Story",
+    shortLabel: "9:16",
     detail: "1080 x 1920 px",
     width: 1080,
     height: 1920
+  },
+  {
+    id: "square",
+    label: "Square",
+    shortLabel: "1:1",
+    detail: "1080 x 1080 px",
+    width: 1080,
+    height: 1080
   },
   {
     id: "transparent",
@@ -62,8 +70,17 @@ export const formats: ExportFormat[] = [
 
 export const themes: ExportTheme[] = [
   {
+    id: "porcelain",
+    label: "Light",
+    accent: "#d92516",
+    background: "#faf8f4",
+    surface: "rgba(250, 248, 244, 0.9)",
+    text: "#181816",
+    muted: "#66635e"
+  },
+  {
     id: "mocha",
-    label: "Mocha",
+    label: "Dark",
     accent: "#d89b5d",
     background: "#11100d",
     surface: "rgba(18, 17, 14, 0.78)",
@@ -78,15 +95,6 @@ export const themes: ExportTheme[] = [
     surface: "rgba(17, 21, 15, 0.78)",
     text: "#f7f3e8",
     muted: "rgba(247, 243, 232, 0.66)"
-  },
-  {
-    id: "porcelain",
-    label: "Porcelain",
-    accent: "#f4eee5",
-    background: "#151311",
-    surface: "rgba(244, 238, 229, 0.12)",
-    text: "#fffaf2",
-    muted: "rgba(255, 250, 242, 0.64)"
   },
   {
     id: "aqua",
@@ -114,7 +122,7 @@ export const exportFonts: ExportFont[] = [
   {
     id: "editorial",
     label: "Editorial",
-    heading: "Georgia",
+    heading: "Arial",
     body: "Arial"
   },
   {

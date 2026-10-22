@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 
 test("landing page renders primary CTAs", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Brew better/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Join Coffee Journey/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Coffee better lives here/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Start with STEEP/i })).toBeVisible();
 });
 
 test("home app shell renders dashboard", async ({ page }) => {
   await page.goto("/home");
-  await expect(page.getByRole("heading", { name: /Every drop tells your story/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /View all/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Good morning/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /See all recipes/i }).first()).toBeVisible();
 });
 
 test("auth screens render actionable forms", async ({ page }) => {
@@ -19,7 +19,7 @@ test("auth screens render actionable forms", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 
   await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: /Join Coffee Journey/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Join STEEP/i })).toBeVisible();
   await expect(page.getByLabel("Display name")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
 });
@@ -127,18 +127,22 @@ test("brew log form persists a new brew", async ({ page }) => {
   await page.getByLabel("Notes").fill("Playwright espresso brew log entry");
   await Promise.all([
     page.waitForURL("**/brews"),
-    page.getByRole("button", { name: "Save Brew Log" }).click()
+    page.getByRole("button", { name: "Save to journal" }).click()
   ]);
 
   await expect(page.getByText("Espresso").first()).toBeVisible();
-  await expect(page.getByText("Espresso with").first()).toBeVisible();
-  await expect(page.getByText("36g out").first()).toBeVisible();
+  await page.getByRole("link", { name: "Open journal entry" }).click();
+  await expect(page.getByRole("heading", { name: /Espresso with/ })).toBeVisible();
+  await expect(page.getByText("36 g", { exact: true })).toBeVisible();
   await expect(page.getByText(grind)).toBeVisible();
 });
 
 test("brew log detail renders actual brew data", async ({ page }) => {
   await page.goto("/brews");
-  const href = await page.getByRole("link", { name: "Open" }).first().getAttribute("href");
+  const href = await page
+    .getByRole("link", { name: "Open journal entry" })
+    .first()
+    .getAttribute("href");
   expect(href).toMatch(/^\/brews\/.+/);
   await page.goto(href ?? "/brews");
 
@@ -148,15 +152,16 @@ test("brew log detail renders actual brew data", async ({ page }) => {
 
 test("live brew mode controls timer flow", async ({ page }) => {
   await page.goto("/brew/recipe_morning_v60");
-  await expect(page.getByRole("heading", { name: "Morning Clarity with V60" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Set up your brew/i })).toBeVisible();
+  await page.getByRole("button", { name: "Begin", exact: true }).click();
   await page.getByRole("button", { name: "Pause" }).click();
   await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
   await page.getByRole("button", { name: "Resume" }).click();
   await page.getByRole("button", { name: "Skip step" }).click();
   await expect(page.getByRole("heading", { name: "Pour 1" })).toBeVisible();
   await Promise.all([
-    page.waitForURL("**/brews/new?recipeId=recipe_morning_v60"),
-    page.getByRole("link", { name: "End brew" }).click()
+    page.waitForURL("**/brews/new?recipeId=recipe_morning_v60&**"),
+    page.getByRole("button", { name: "Finish & log brew" }).click()
   ]);
   await expect(page.getByLabel("Recipe", { exact: true })).toHaveValue("recipe_morning_v60");
 });
@@ -215,7 +220,8 @@ test("collection form creates a collection detail page", async ({ page }) => {
   ]);
 
   await page.goto(collectionUrl);
-  await expect(page.getByRole("heading", { name: "Morning Clarity with V60" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Set up your brew/i })).toBeVisible();
+  await page.getByRole("button", { name: "Begin", exact: true }).click();
   await Promise.all([
     page.waitForURL("**/collections/**?removed=1"),
     page.getByRole("button", { name: "Remove" }).click()
@@ -327,7 +333,8 @@ test("saved recipes appear in recipes saved tab", async ({ page }) => {
 
   await page.goto("/recipes?view=saved");
   await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("heading", { name: "Morning Clarity with V60" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Set up your brew/i })).toBeVisible();
+  await page.getByRole("button", { name: "Begin", exact: true }).click();
 });
 
 test("public recipe can be remixed into an editable draft", async ({ page }) => {
@@ -417,10 +424,10 @@ test("export studio exposes PNG export controls", async ({ page }) => {
   await expect(page.getByLabel("Image overlay")).toBeVisible();
   await expect(page.getByLabel("Image zoom")).toBeVisible();
   await expect(page.getByLabel("Text scale")).toBeVisible();
-  await expect(page.getByLabel("Card")).toBeVisible();
+  await expect(page.getByLabel("Photo opacity")).toBeVisible();
   await expect(page.getByLabel("Radius")).toBeVisible();
   await expect(page.getByLabel("Font style")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mocha theme" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dark theme" })).toBeVisible();
   await expect(page.getByTestId("export-block-notes")).toHaveAttribute("draggable", "true");
 
   await page.getByRole("button", { name: "Move Notes up" }).click();

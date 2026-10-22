@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Edit, MessageCircle, Repeat2, Star } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
 import { BackButton } from "@/components/ui/back-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { RecipeHero } from "@/components/coffee/recipe-hero";
 import { RecipeScalePanel } from "@/components/coffee/recipe-scale-panel";
 import { TasteRadar } from "@/components/coffee/taste-radar";
 import { AddToCollectionForm } from "@/components/social/add-to-collection-form";
@@ -73,42 +71,7 @@ export default async function PublicRecipePage({ params }: { params: Promise<Par
         ) : null}
       </div>
       <section className="grid gap-5">
-        <Card className="overflow-hidden p-0">
-          <div className="grid md:grid-cols-[0.85fr_1.15fr]">
-            <div className="p-6 md:p-8">
-              <div className="flex flex-wrap gap-2">
-                <Badge>{recipe.method}</Badge>
-                {recipe.parentRecipeId ? <Badge>Remix</Badge> : null}
-              </div>
-              <h1 className="serif mt-5 text-5xl leading-none">{recipe.title}</h1>
-              <p className="mt-4 text-[var(--text-muted)]">{recipe.description}</p>
-              <Link href={`/u/${recipe.author.handle}`} className="mt-6 flex items-center gap-3">
-                <Avatar src={recipe.author.avatarUrl} alt={recipe.author.displayName} size="sm" />
-                <span>
-                  <span className="block text-sm font-semibold">{recipe.author.displayName}</span>
-                  <span className="block text-xs text-[var(--text-dim)]">
-                    @{recipe.author.handle}
-                  </span>
-                </span>
-              </Link>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {recipe.flavorNotes.map((note) => (
-                  <Badge key={note}>{note}</Badge>
-                ))}
-              </div>
-            </div>
-            <div className="relative min-h-[360px]">
-              <Image
-                src={recipe.coverUrl}
-                alt=""
-                fill
-                priority
-                sizes="60vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </Card>
+        <RecipeHero recipe={recipe} />
 
         <div className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
           <Card>

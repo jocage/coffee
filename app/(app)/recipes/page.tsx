@@ -120,9 +120,14 @@ export default async function RecipesPage({
     <div className="mx-auto max-w-7xl px-4 py-5 md:px-6">
       <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Recipes</h1>
+          <p className="page-eyebrow">Recipes</p>
+          <h1 className="page-title">
+            Find your next
+            <br />
+            <span className="text-[var(--text-dim)]">favorite brew.</span>
+          </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Draft, publish and repeat your brew recipes.
+            Find, explore and brew extraordinary coffee.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -204,7 +209,7 @@ export default async function RecipesPage({
       {recipes.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {recipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
+            <RecipeCard key={recipe.id} recipe={recipe} owned={view === "mine"} />
           ))}
         </div>
       ) : (

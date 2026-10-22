@@ -27,7 +27,7 @@ const contentBlocks: Array<{ id: ExportBlockId; label: string; detail: string }>
   { id: "footer", label: "Footer", detail: "Author and visibility" }
 ];
 
-const defaultEnabledBlocks: ExportBlockId[] = ["hero", "specs", "steps", "footer"];
+const defaultEnabledBlocks: ExportBlockId[] = ["hero", "specs", "footer"];
 const defaultBlockOrder = contentBlocks.map((block) => block.id);
 
 type SavedDraft = {
@@ -277,12 +277,12 @@ export function ExportStudio({
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-5 md:px-6 xl:grid-cols-[300px_minmax(0,1fr)_280px]">
+    <div className="mx-auto grid w-full max-w-[1600px] gap-5 px-4 py-5 md:px-6 xl:grid-cols-[270px_minmax(0,1fr)_260px] export-workspace">
       <section className="grid min-w-0 content-start gap-5">
         <div>
-          <h1 className="text-3xl font-bold">Export Studio</h1>
+          <h1 className="page-title">Export Studio</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Build beautiful recipe cards and share your brews.
+            Turn your brew into a beautiful story.
           </p>
         </div>
         <Card>
@@ -297,7 +297,7 @@ export function ExportStudio({
                 key={step}
                 className="flex items-center gap-3 rounded-[var(--radius-sm)] bg-white/5 p-3"
               >
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--accent)] text-sm font-bold text-black">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--accent)] text-sm font-bold text-[var(--color-on-accent)]">
                   {step}
                 </span>
                 <span>
@@ -429,7 +429,7 @@ export function ExportStudio({
                 className={cn(
                   "focus-ring inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3 text-sm transition",
                   format.id === formatId
-                    ? "border-[var(--accent)] text-black"
+                    ? "border-[var(--accent)] text-[var(--color-on-accent)]"
                     : "border-[var(--border)] bg-white/5 text-[var(--text-muted)] hover:text-[var(--text)]"
                 )}
                 style={

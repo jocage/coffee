@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/form";
 import type { Recipe } from "@/lib/domain";
-import { formatDuration, formatRatio } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 
 export function ExportControls({
   recipe,
@@ -78,7 +78,10 @@ export function ExportControls({
     [themeId]
   );
 
+  const [exportError, setExportError] = useState("");
+
   async function exportPng() {
+    setExportError("");
     setIsRendering(true);
     try {
       const canvas = document.createElement("canvas");
@@ -101,6 +104,8 @@ export function ExportControls({
       link.download = `${recipe.slug}-${selectedFormat.id}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
+    } catch {
+      setExportError("Could not export this poster. Check the photo and try again.");
     } finally {
       setIsRendering(false);
     }
@@ -108,6 +113,11 @@ export function ExportControls({
 
   return (
     <>
+      {exportError && (
+        <p role="alert" className="text-sm text-[var(--danger)]">
+          {exportError}
+        </p>
+      )}
       <Card>
         <CardTitle>Format</CardTitle>
         <div className="mt-4 grid gap-3">
@@ -186,7 +196,7 @@ export function ExportControls({
           <div className="grid grid-cols-2 gap-3">
             <RangeControl
               id="cardOpacity"
-              label="Card"
+              label="Photo opacity"
               value={cardOpacity}
               min={35}
               max={92}
@@ -208,7 +218,7 @@ export function ExportControls({
             <select
               id="fontId"
               value={fontId}
-              className="focus-ring h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-black/30 px-3 text-sm text-[var(--text)]"
+              className="focus-ring h-11 w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
               onChange={(event) => onFontChange(event.currentTarget.value as ExportFontId)}
             >
               {exportFonts.map((font) => (
@@ -319,149 +329,161 @@ async function drawRecipeCard(
   }
 ) {
   const { width, height } = format;
-  const scale = options.textScale / 100;
   const font = exportFonts.find((item) => item.id === options.fontId) ?? exportFonts[0];
-  const activeBlocks = options.blockOrder.filter((blockId) => enabledBlockIds.includes(blockId));
+  const blocks = options.blockOrder.filter((id) => enabledBlockIds.includes(id));
+  const margin = width * 0.07;
+  const gap = width * 0.03;
+  const scale = options.textScale / 100;
   context.clearRect(0, 0, width, height);
-
+  context.save();
+  roundedRect(context, 0, 0, width, height, (options.cardRadius * width) / 550);
+  context.clip();
   if (!format.transparent) {
     context.fillStyle = theme.background;
     context.fillRect(0, 0, width, height);
-    const image = await loadImage(recipe.coverUrl);
-    if (image) {
-      drawCoverImage(context, image, 0, 0, width, height, options.imageZoom);
-    }
-    drawOverlay(context, width, height, options.overlayStrength);
   }
-
-  const margin = Math.round(width * 0.08);
-  const cardWidth = width - margin * 2;
-  const cardHeight = height - margin * 2;
-  const radius = Math.round((options.cardRadius / 20) * 44);
-  roundedRect(context, margin, margin, cardWidth, cardHeight, radius);
-  context.fillStyle = format.transparent
-    ? hexToRgba(theme.background, options.cardOpacity / 100)
-    : surfaceWithOpacity(theme.surface, options.cardOpacity / 100);
-  context.fill();
-  context.strokeStyle = theme.accent;
-  context.lineWidth = 5;
-  context.stroke();
-
-  let cursorY = margin + 78;
-  const contentX = margin + 54;
-  const contentWidth = cardWidth - 108;
-
-  for (const blockId of activeBlocks) {
-    if (cursorY > height - margin - 90) break;
-
-    if (blockId === "hero") {
-      context.fillStyle = theme.accent;
-      context.font = `700 ${Math.round(34 * scale)}px ${font.body}`;
-      context.fillText(`${recipe.method.toUpperCase()} RECIPE`, contentX, cursorY);
-
+  context.fillStyle = theme.text;
+  context.font = `700 ${width * 0.022}px ${font.body}`;
+  context.fillText("S T E E P", margin, margin + width * 0.02);
+  context.font = `400 ${width * 0.012}px ${font.body}`;
+  context.textAlign = "right";
+  context.fillText("BREW · EXPLORE · SHARE", width - margin, margin + width * 0.02);
+  context.textAlign = "left";
+  const blockHeights = {
+    hero: width * 0.21 * scale,
+    specs: width * 0.065,
+    steps: width * 0.05,
+    notes: width * 0.06,
+    footer: width * 0.06
+  };
+  const textHeight = blocks.reduce((sum, id) => sum + blockHeights[id] + gap, 0);
+  const photoY = margin + width * 0.06;
+  const photoHeight = Math.max(height * 0.22, height - photoY - margin - textHeight - gap);
+  const image = await loadImage(recipe.coverUrl);
+  if (image) {
+    context.save();
+    context.beginPath();
+    context.rect(0, photoY, width, photoHeight);
+    context.clip();
+    context.globalAlpha = options.cardOpacity / 100;
+    drawCoverImage(context, image, 0, photoY, width, photoHeight, options.imageZoom);
+    context.restore();
+    context.save();
+    context.globalAlpha = (85 - options.overlayStrength) / 200;
+    context.fillStyle = theme.background;
+    context.fillRect(0, photoY, width, photoHeight);
+    context.restore();
+  }
+  let y = photoY + photoHeight + gap;
+  const fitText = (
+    text: string,
+    x: number,
+    baseline: number,
+    maxWidth: number,
+    size: number,
+    family: string,
+    weight = 400
+  ) => {
+    context.font = `${weight} ${size}px ${family}`;
+    while (context.measureText(text).width > maxWidth && size > 10) {
+      size -= 1;
+      context.font = `${weight} ${size}px ${family}`;
+    }
+    context.fillText(text, x, baseline);
+  };
+  for (const id of blocks) {
+    if (id === "hero") {
       context.fillStyle = theme.text;
-      const titleSize = Math.round(width * 0.075 * scale);
-      wrapText(
-        context,
-        recipe.title,
-        contentX,
-        cursorY + 92,
-        contentWidth,
-        titleSize,
-        Math.round(titleSize * 1.12),
+      fitText(
+        "A good cup.",
+        margin,
+        y + width * 0.085 * scale,
+        width - margin * 2,
+        width * 0.09 * scale,
         font.heading,
-        3
+        700
       );
-
-      context.fillStyle = theme.muted;
-      context.font = `400 ${Math.round(30 * scale)}px ${font.body}`;
-      wrapText(
-        context,
-        recipe.flavorNotes.slice(0, 3).join(" / ") || recipe.subtitle || "Brew recipe",
-        contentX,
-        cursorY + 292,
-        contentWidth,
-        Math.round(30 * scale),
-        Math.round(44 * scale),
+      fitText(
+        recipe.title,
+        margin,
+        y + width * 0.14 * scale,
+        width - margin * 2,
+        width * 0.035 * scale,
         font.body,
-        2
+        700
       );
-      cursorY += Math.round(345 * scale);
-    }
-
-    if (blockId === "specs") {
+      context.fillStyle = theme.muted;
+      fitText(
+        `${recipe.method} · ${recipe.coffee?.name || recipe.author.displayName}`,
+        margin,
+        y + width * 0.18 * scale,
+        width - margin * 2,
+        width * 0.02,
+        font.body
+      );
+    } else if (id === "specs") {
       const metrics = [
-        ["Method", recipe.method],
-        ["Coffee", `${recipe.doseGrams}g`],
-        ["Water", `${recipe.waterGrams}g`],
-        ["Ratio", formatRatio(recipe.doseGrams, recipe.waterGrams)],
-        ["Temp", `${recipe.temperatureCelsius}C`],
-        ["Time", formatDuration(recipe.totalTimeSeconds)]
+        ["DOSE", `${recipe.doseGrams} g`],
+        ["WATER", `${recipe.waterGrams} g`],
+        ["TEMP", `${recipe.temperatureCelsius} °C`],
+        ["TIME", formatDuration(recipe.totalTimeSeconds)]
       ];
-      const cellWidth = (contentWidth - 32) / 2;
       metrics.forEach(([label, value], index) => {
-        const x = contentX + (index % 2) * (cellWidth + 32);
-        const y = cursorY + Math.floor(index / 2) * 104;
-        context.fillStyle = "rgba(255,255,255,0.075)";
-        roundedRect(context, x, y, cellWidth, 76, Math.max(10, radius / 2));
-        context.fill();
+        const x = margin + (index * (width - margin * 2)) / 4;
         context.fillStyle = theme.muted;
-        context.font = `700 ${Math.round(20 * scale)}px ${font.body}`;
-        context.fillText(label.toUpperCase(), x + 22, y + 28);
+        context.font = `400 ${width * 0.016}px ${font.body}`;
+        context.fillText(label, x, y + width * 0.017);
         context.fillStyle = theme.text;
-        context.font = `700 ${Math.round(28 * scale)}px ${font.body}`;
-        context.fillText(value, x + 22, y + 58);
+        context.font = `400 ${width * 0.025}px ${font.body}`;
+        context.fillText(value, x, y + width * 0.055);
       });
-      cursorY += 332;
-    }
-
-    if (blockId === "steps") {
-      context.fillStyle = theme.accent;
-      context.font = `700 ${Math.round(26 * scale)}px ${font.body}`;
-      context.fillText("POURING STEPS", contentX, cursorY);
-
+    } else if (id === "steps") {
       context.fillStyle = theme.muted;
-      context.font = `400 ${Math.round(26 * scale)}px ${font.body}`;
-      recipe.steps.slice(0, 3).forEach((step, index) => {
-        context.fillText(
-          `${formatDuration(step.startsAtSeconds)}  ${step.label}`,
-          contentX,
-          cursorY + 48 + index * 42
-        );
-      });
-      cursorY += 188;
-    }
-
-    if (blockId === "notes") {
+      fitText(
+        recipe.steps
+          .slice(0, 3)
+          .map((step) => `${formatDuration(step.startsAtSeconds)} ${step.label}`)
+          .join("    "),
+        margin,
+        y + width * 0.025,
+        width - margin * 2,
+        width * 0.018,
+        font.body
+      );
+    } else if (id === "notes") {
       context.fillStyle = theme.muted;
-      wrapText(
-        context,
+      fitText(
         recipe.description,
-        contentX,
-        cursorY,
-        contentWidth,
-        Math.round(26 * scale),
-        Math.round(38 * scale),
-        font.body,
-        3
+        margin,
+        y + width * 0.025,
+        width - margin * 2,
+        width * 0.02,
+        font.body
       );
-      cursorY += 142;
-    }
-
-    if (blockId === "footer") {
-      context.fillStyle = theme.accent;
-      context.font = `700 ${Math.round(28 * scale)}px ${font.body}`;
-      context.fillText(`@${recipe.author.handle}`, contentX, cursorY);
-      context.fillStyle = theme.muted;
-      context.font = `400 ${Math.round(24 * scale)}px ${font.body}`;
-      context.fillText(
-        `${recipe.steps.length} steps - ${recipe.visibility}`,
-        contentX,
-        cursorY + 42
+    } else {
+      context.strokeStyle = theme.muted;
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(margin, y);
+      context.lineTo(width - margin, y);
+      context.stroke();
+      context.fillStyle = theme.text;
+      fitText(
+        recipe.flavorNotes.slice(0, 3).join(", "),
+        margin,
+        y + width * 0.04,
+        width * 0.65,
+        width * 0.018,
+        font.body
       );
-      cursorY += 96;
+      context.textAlign = "right";
+      context.font = `700 ${width * 0.02}px ${font.body}`;
+      context.fillText("S T E E P", width - margin, y + width * 0.04);
+      context.textAlign = "left";
     }
+    y += blockHeights[id] + gap;
   }
+  context.restore();
 }
 
 async function loadImage(src: string) {
@@ -502,39 +524,6 @@ function drawCoverImage(
   context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
 }
 
-function drawOverlay(
-  context: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  overlayStrength: number
-) {
-  const alpha = Math.min(Math.max(overlayStrength / 100, 0.35), 0.85);
-  const gradient = context.createLinearGradient(0, 0, width, height);
-  gradient.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
-  gradient.addColorStop(0.55, `rgba(0, 0, 0, ${Math.max(alpha - 0.18, 0.25)})`);
-  gradient.addColorStop(1, `rgba(0, 0, 0, ${Math.max(alpha - 0.35, 0.12)})`);
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, width, height);
-}
-
-function surfaceWithOpacity(surface: string, opacity: number) {
-  const match = surface.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/);
-  if (!match) {
-    return surface;
-  }
-
-  return `rgba(${match[1]}, ${match[2]}, ${match[3]}, ${opacity})`;
-}
-
-function hexToRgba(hex: string, opacity: number) {
-  const normalized = hex.replace("#", "");
-  const value = Number.parseInt(normalized, 16);
-  const red = (value >> 16) & 255;
-  const green = (value >> 8) & 255;
-  const blue = value & 255;
-  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
-}
-
 function roundedRect(
   context: CanvasRenderingContext2D,
   x: number,
@@ -550,37 +539,4 @@ function roundedRect(
   context.arcTo(x, y + height, x, y, radius);
   context.arcTo(x, y, x + width, y, radius);
   context.closePath();
-}
-
-function wrapText(
-  context: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  fontSize: number,
-  lineHeight: number,
-  fontFamily: string,
-  maxLines = 3
-) {
-  context.font = `700 ${fontSize}px ${fontFamily}`;
-  const words = text.split(/\s+/);
-  let line = "";
-  let lineCount = 0;
-
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (context.measureText(candidate).width > maxWidth && line) {
-      context.fillText(line, x, y + lineCount * lineHeight);
-      line = word;
-      lineCount += 1;
-      if (lineCount >= maxLines) return;
-    } else {
-      line = candidate;
-    }
-  }
-
-  if (line && lineCount < maxLines) {
-    context.fillText(line, x, y + lineCount * lineHeight);
-  }
 }

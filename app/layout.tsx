@@ -1,16 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "../tokens.css";
+import "./steep.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://coffee-journey.example"),
   title: {
-    default: "Coffee Journey",
-    template: "%s | Coffee Journey"
+    default: "STEEP",
+    template: "%s | STEEP"
   },
-  description: "Track every cup. Share every recipe. Brew better coffee together.",
+  description:
+    "Good coffee. A brighter day. Recipes, guided brewing and your personal coffee journal.",
   openGraph: {
-    title: "Coffee Journey",
-    description: "The social brewing journal for coffee people.",
+    title: "STEEP",
+    description: "A more mindful way to brew.",
     type: "website"
   }
 };
@@ -18,9 +21,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#070808"
+  themeColor: "#faf8f4"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

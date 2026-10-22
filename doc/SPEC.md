@@ -1,4 +1,4 @@
-# Coffee Journey — SPEC.md
+# STEEP — SPEC.md
 
 Версия: 2.0  
 Дата: 2026-06-10  
@@ -66,26 +66,26 @@ Coffee Journey объединяет 5 продуктов в одном:
 
 Текущий стек фиксируем на момент старта, но в `package.json` можно ставить exact versions или `latest` после проверки `pnpm outdated`.
 
-| Слой | Выбор | Версия/заметка |
-|---|---|---|
-| Web framework | **Next.js App Router** | `next@16.2.9` как актуальный npm latest на 2026-06-10; перед установкой перепроверить |
-| UI | React | `react@19.2.7`, `react-dom@19.2.7` |
-| Language | TypeScript | `typescript@6.0.3` |
-| Styling | Tailwind CSS | `tailwindcss@4.3.0` + CSS variables/design tokens |
-| Auth | **Better Auth** | `better-auth@1.6.16` stable |
-| DB | **PostgreSQL** | Production: PostgreSQL 18.x. PostgreSQL 19 Beta не использовать в production |
-| ORM | **Drizzle ORM** | Stable: `drizzle-orm@0.45.2`, `drizzle-kit@latest`; Drizzle v1 RC/beta только после отдельной миграционной проверки |
-| DB Driver | postgres.js | `postgres@3.4.9` |
-| Validation | Zod | `zod@4.4.3` |
-| Package manager | pnpm | latest |
-| Upload storage | Cloudflare R2 | R2 S3-compatible API, local filesystem fallback |
-| Image processing | Sharp / background worker | thumbnails, blurhash, export cards |
-| Search | Postgres full-text first | позже Meilisearch/Typesense/Algolia |
-| Cache/queues | Redis-compatible | Upstash Redis / BullMQ / Inngest later |
-| Hosting | Vercel / Fly / Railway / Render | зависит от DB/storage |
-| Email | Resend/Postmark | transactional emails |
-| Analytics | PostHog / Umami | product + funnel analytics |
-| Error tracking | Sentry | web + server errors |
+| Слой             | Выбор                           | Версия/заметка                                                                                                      |
+| ---------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Web framework    | **Next.js App Router**          | `next@16.2.9` как актуальный npm latest на 2026-06-10; перед установкой перепроверить                               |
+| UI               | React                           | `react@19.2.7`, `react-dom@19.2.7`                                                                                  |
+| Language         | TypeScript                      | `typescript@6.0.3`                                                                                                  |
+| Styling          | Tailwind CSS                    | `tailwindcss@4.3.0` + CSS variables/design tokens                                                                   |
+| Auth             | **Better Auth**                 | `better-auth@1.6.16` stable                                                                                         |
+| DB               | **PostgreSQL**                  | Production: PostgreSQL 18.x. PostgreSQL 19 Beta не использовать в production                                        |
+| ORM              | **Drizzle ORM**                 | Stable: `drizzle-orm@0.45.2`, `drizzle-kit@latest`; Drizzle v1 RC/beta только после отдельной миграционной проверки |
+| DB Driver        | postgres.js                     | `postgres@3.4.9`                                                                                                    |
+| Validation       | Zod                             | `zod@4.4.3`                                                                                                         |
+| Package manager  | pnpm                            | latest                                                                                                              |
+| Upload storage   | Cloudflare R2                   | R2 S3-compatible API, local filesystem fallback                                                                     |
+| Image processing | Sharp / background worker       | thumbnails, blurhash, export cards                                                                                  |
+| Search           | Postgres full-text first        | позже Meilisearch/Typesense/Algolia                                                                                 |
+| Cache/queues     | Redis-compatible                | Upstash Redis / BullMQ / Inngest later                                                                              |
+| Hosting          | Vercel / Fly / Railway / Render | зависит от DB/storage                                                                                               |
+| Email            | Resend/Postmark                 | transactional emails                                                                                                |
+| Analytics        | PostHog / Umami                 | product + funnel analytics                                                                                          |
+| Error tracking   | Sentry                          | web + server errors                                                                                                 |
 
 ### 2.2 Почему Next + Better Auth + Postgres + Drizzle
 
@@ -206,15 +206,15 @@ coffee-journey/
 
 ### 3.2 Типы контента
 
-| Тип | Приватный | Public | Unlisted | Followers | Remixable | Комментарии |
-|---|---:|---:|---:|---:|---:|---:|
-| Recipe | да | да | да | да | да | да |
-| Brew Log | да | да | да | да | нет | да |
-| Coffee Beans | да | да | да | нет | нет | да |
-| Gear Item | да | да | нет | нет | нет | да |
-| Collection | да | да | да | collaborative | нет | да |
-| Profile | частично | да | нет | нет | нет | да |
-| Club Post | нет | зависит от клуба | нет | members | нет | да |
+| Тип          | Приватный |           Public | Unlisted |     Followers | Remixable | Комментарии |
+| ------------ | --------: | ---------------: | -------: | ------------: | --------: | ----------: |
+| Recipe       |        да |               да |       да |            да |        да |          да |
+| Brew Log     |        да |               да |       да |            да |       нет |          да |
+| Coffee Beans |        да |               да |       да |           нет |       нет |          да |
+| Gear Item    |        да |               да |      нет |           нет |       нет |          да |
+| Collection   |        да |               да |       да | collaborative |       нет |          да |
+| Profile      |  частично |               да |      нет |           нет |       нет |          да |
+| Club Post    |       нет | зависит от клуба |      нет |       members |       нет |          да |
 
 ### 3.3 Visibility модель
 
@@ -962,14 +962,14 @@ Recommended:
 
 ### 6.4 File rules
 
-| Use | Types | Max size | Output |
-|---|---|---:|---|
-| Avatar | jpg/png/webp/heic | 8 MB | 512 square |
-| Cover | jpg/png/webp/heic | 12 MB | 1600 wide |
-| Recipe | jpg/png/webp/heic | 15 MB | 1080/1600 variants |
-| Brew log | jpg/png/webp/heic | 15 MB | gallery + post variants |
-| Gear | jpg/png/webp/heic | 10 MB | product card variants |
-| Export output | png/jpg/webp/pdf | generated | high-res |
+| Use           | Types             |  Max size | Output                  |
+| ------------- | ----------------- | --------: | ----------------------- |
+| Avatar        | jpg/png/webp/heic |      8 MB | 512 square              |
+| Cover         | jpg/png/webp/heic |     12 MB | 1600 wide               |
+| Recipe        | jpg/png/webp/heic |     15 MB | 1080/1600 variants      |
+| Brew log      | jpg/png/webp/heic |     15 MB | gallery + post variants |
+| Gear          | jpg/png/webp/heic |     10 MB | product card variants   |
+| Export output | png/jpg/webp/pdf  | generated | high-res                |
 
 ### 6.5 Privacy
 
@@ -1505,66 +1505,23 @@ public: everyone
 
 ## 10. Design System
 
-### 10.1 Direction
+### 10.1 Direction — STEEP, October 2026
 
-Новая визуальная система: не копировать старые “золотые таблицы рецептов”. Сделать более современную кофейную соцсеть:
+The approved concept is STEEP: a personal coffee ritual with recipes, guided brewing, a journal, coffee collection, equipment and export studio. Community remains available as a secondary destination. Concept boards 2 and 4 define the main desktop/mobile flow; boards 3 and 5 define journal, equipment and export.
 
-- premium dark;
-- soft glass surfaces;
-- espresso black;
-- warm clay/copper accents;
-- cream typography;
-- tactile cards;
-- editorial recipe pages;
-- mobile-first social interactions;
-- focus on photos and readable data.
+The canonical system is [design.md](../design.md), with portable values in [tokens.css](../tokens.css). Warm light paper, near-black neutral grotesque typography, vermilion actions, thin rules, editorial product photography. Desktop uses a sidebar; mobile has five bottom destinations and a More sheet.
 
-### 10.2 Tokens
+### 10.2 Motion
 
-```css
-:root {
-  --bg: #0c0b0a;
-  --bg-soft: #141210;
-  --surface: rgba(255,255,255,0.055);
-  --surface-strong: rgba(255,255,255,0.09);
-  --border: rgba(255,255,255,0.12);
-  --text: #f4efe7;
-  --muted: #a9a09a;
-  --accent: #d58a54;
-  --accent-2: #caa36a;
-  --green: #7f8a56;
-  --danger: #d15b52;
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-}
-```
+Rich progressive motion: route entrance, scroll reveals with stagger, image hover, button feedback, phase changes, transform-based brew progress and a subtle active-brew loop. Native CSS and Web Animations keep browsing responsive. Reduced-motion preferences disable movement and loops. No scrolling interception or hidden content awaiting hydration.
 
-### 10.3 Typography
+### 10.3 Brew flow
 
-- Headings: editorial serif or high-contrast display.
-- UI: clean sans.
-- Data labels: small uppercase tracking.
-- Timers: large serif/sans hybrid.
+Recipe → adjustable dose/water/temperature/grind → guided timer → journal form carrying actual settings. Step water targets scale with water. Timer state persists across reload and backgrounding. Displayed water is a recipe target; there is no connected-scale measurement.
 
-### 10.4 Components
+### 10.4 Export
 
-- App shell desktop/mobile.
-- Feed card.
-- Recipe card.
-- Brew log card.
-- Profile header.
-- Stat capsule.
-- Visibility switch.
-- Upload dropzone.
-- Photo crop modal.
-- Step editor table.
-- Brew timer ring.
-- Filter drawer.
-- Comment thread.
-- Export preview canvas.
-- Bottom sheet.
-- Command palette.
+Light poster by default, optional alternate themes, 4:5 / 9:16 / 1:1 / transparent PNG. Configurable content blocks, typography and image controls retain draft/preset support. Browser canvas exports PNG locally.
 
 ---
 

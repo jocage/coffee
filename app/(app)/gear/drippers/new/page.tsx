@@ -98,16 +98,31 @@ export default async function NewDripperPage({
               <CardTitle className="mb-0">Add to catalog</CardTitle>
             </div>
             <form action={addDripperToCatalogAction} className="grid gap-3">
-              <Field id="catalog-name" name="name" label="Catalog title" placeholder="Orea V4 Wide" />
+              <Field
+                id="catalog-name"
+                name="name"
+                label="Catalog title"
+                placeholder="Orea V4 Wide"
+              />
               <Field id="catalog-brand" name="brand" label="Maker" placeholder="Orea" />
-              <Field id="catalog-model" name="model" label="Catalog version" placeholder="V4 Wide" />
+              <Field
+                id="catalog-model"
+                name="model"
+                label="Catalog version"
+                placeholder="V4 Wide"
+              />
               <Field
                 id="catalog-material"
                 name="material"
                 label="Construction"
                 placeholder="Plastic, ceramic, glass"
               />
-              <Field id="catalog-size" name="size" label="Catalog scale" placeholder="02, M, 185, Wide" />
+              <Field
+                id="catalog-size"
+                name="size"
+                label="Catalog scale"
+                placeholder="02, M, 185, Wide"
+              />
               <Field
                 id="catalog-brew-speed"
                 name="brewSpeed"
@@ -145,7 +160,7 @@ function CatalogItem({
   defaultVisibility: Visibility;
 }) {
   return (
-    <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-black/20 p-3">
+    <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold">{item.name}</h2>

@@ -3,7 +3,11 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CardTitle } from "@/components/ui/card";
 import type { Comment, SocialTargetType } from "@/lib/domain";
-import { commentAction, deleteCommentAction, reportContentAction } from "@/lib/server-actions/social";
+import {
+  commentAction,
+  deleteCommentAction,
+  reportContentAction
+} from "@/lib/server-actions/social";
 
 export function CommentThread({
   comments,
@@ -30,17 +34,29 @@ export function CommentThread({
   return (
     <>
       <CardTitle>Ask or comment</CardTitle>
-      <CommentForm targetType={targetType} targetId={targetId} path={path} label={label} buttonLabel="Post comment" />
+      <CommentForm
+        targetType={targetType}
+        targetId={targetId}
+        path={path}
+        label={label}
+        buttonLabel="Post comment"
+      />
       <div className="mt-5 grid gap-3">
         {topLevel.length === 0 ? (
           <p className="text-sm text-[var(--text-muted)]">No comments yet.</p>
         ) : (
           topLevel.map((comment) => (
-            <article key={comment.id} className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white/5 p-3">
+            <article
+              key={comment.id}
+              className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-white/5 p-3"
+            >
               <CommentBody comment={comment} path={path} />
               <div className="mt-3 grid gap-3 border-l border-[var(--border)] pl-3">
                 {(repliesByParent.get(comment.id) ?? []).map((reply) => (
-                  <article key={reply.id} className="rounded-[var(--radius-sm)] bg-black/15 p-3">
+                  <article
+                    key={reply.id}
+                    className="rounded-[var(--radius-sm)] bg-[var(--surface)] p-3"
+                  >
                     <CommentBody comment={reply} path={path} />
                   </article>
                 ))}
@@ -69,7 +85,11 @@ function CommentBody({ comment, path }: { comment: Comment; path: string }) {
         <Avatar src={comment.author.avatarUrl} alt={comment.author.displayName} size="sm" />
         <div>
           <p className="text-sm font-semibold">{comment.author.displayName}</p>
-          <p className="text-xs text-[var(--text-dim)]">{new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(comment.createdAt))}</p>
+          <p className="text-xs text-[var(--text-dim)]">
+            {new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(
+              new Date(comment.createdAt)
+            )}
+          </p>
         </div>
       </div>
       <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{comment.body}</p>
@@ -77,15 +97,33 @@ function CommentBody({ comment, path }: { comment: Comment; path: string }) {
         <form action={deleteCommentAction}>
           <input type="hidden" name="id" value={comment.id} />
           <input type="hidden" name="path" value={path} />
-          <Button type="submit" variant="danger" size="sm" icon={<Trash2 className="h-4 w-4" aria-hidden />}>Delete</Button>
+          <Button
+            type="submit"
+            variant="danger"
+            size="sm"
+            icon={<Trash2 className="h-4 w-4" aria-hidden />}
+          >
+            Delete
+          </Button>
         </form>
         <form action={reportContentAction}>
           <input type="hidden" name="targetType" value="comment" />
           <input type="hidden" name="targetId" value={comment.id} />
           <input type="hidden" name="path" value={path} />
           <input type="hidden" name="reason" value="other" />
-          <input type="hidden" name="details" value={`Reported comment: ${comment.body.slice(0, 140)}`} />
-          <Button type="submit" variant="secondary" size="sm" icon={<Flag className="h-4 w-4" aria-hidden />}>Report comment</Button>
+          <input
+            type="hidden"
+            name="details"
+            value={`Reported comment: ${comment.body.slice(0, 140)}`}
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            icon={<Flag className="h-4 w-4" aria-hidden />}
+          >
+            Report comment
+          </Button>
         </form>
       </div>
     </>
@@ -118,10 +156,12 @@ function CommentForm({
       <textarea
         name="body"
         aria-label={label}
-        className="focus-ring min-h-24 rounded-[var(--radius-sm)] border border-[var(--border)] bg-black/20 p-3 text-sm"
+        className="focus-ring min-h-24 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3 text-sm"
         placeholder={parentId ? "Write a reply..." : "Ask about grind, water, or tasting notes..."}
       />
-      <Button type="submit" size={compact ? "sm" : "md"}>{buttonLabel}</Button>
+      <Button type="submit" size={compact ? "sm" : "md"}>
+        {buttonLabel}
+      </Button>
     </form>
   );
 }
