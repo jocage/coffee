@@ -15,7 +15,7 @@ test("brew setup scales targets, restores paused settings and passes actual valu
   await page.getByRole("button", { name: "Skip step", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pour 1", exact: true })).toBeVisible();
   await expect(page.locator(".brew-water strong")).toHaveText("113 g");
-  await page.getByRole("button", { name: "Finish & log brew" }).click();
+  await page.getByRole("link", { name: "Finish & log brew" }).click();
   await expect(page.getByLabel("Dose (g)", { exact: true })).toHaveValue("17");
   await expect(page.getByLabel("Water in / total water (g)")).toHaveValue("340");
   await expect(page.getByLabel("Temp (C)")).toHaveValue("92");
@@ -43,7 +43,8 @@ test("reduced motion keeps the catalog visible without page or reveal animation"
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/recipes");
-  await expect(page.locator(".recipe-card").first()).toBeVisible();
+  // Desktop renders recipe cards, phones render compact recipe rows.
+  await expect(page.locator(":is(.recipe-card, .st-recipe):visible").first()).toBeVisible();
   const motion = await page.locator(".page-transition").evaluate((element) => ({
     animation: getComputedStyle(element).animationName,
     horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth

@@ -2,11 +2,15 @@ import { RecipeHero } from "@/components/coffee/recipe-hero";
 import { StepTable } from "@/components/coffee/step-table";
 import { notFound } from "next/navigation";
 import { LiveBrewMode } from "@/components/brews/live-brew-mode";
-import { getRecipeById } from "@/lib/data/queries";
+import { getCoffees, getCurrentUser, getRecipeById } from "@/lib/data/queries";
 
 export default async function BrewModePage({ params }: { params: Promise<{ recipeId: string }> }) {
   const { recipeId } = await params;
-  const recipe = await getRecipeById(recipeId);
+  const [recipe, coffees, user] = await Promise.all([
+    getRecipeById(recipeId),
+    getCoffees(),
+    getCurrentUser()
+  ]);
 
   if (!recipe) {
     notFound();
@@ -30,5 +34,7 @@ export default async function BrewModePage({ params }: { params: Promise<{ recip
     );
   }
 
-  return <LiveBrewMode recipe={recipe} />;
+  return (
+    <LiveBrewMode recipe={recipe} coffees={coffees} defaultVisibility={user.defaultVisibility} />
+  );
 }

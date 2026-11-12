@@ -65,7 +65,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <Reveal>{children}</Reveal>
         </main>
       </div>
-      <Navigation mobile />
+      <Navigation mobile admin={isAdminProfile(user)} />
     </div>
   );
 }

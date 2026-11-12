@@ -17,10 +17,9 @@ import {
   FolderHeart,
   ShieldAlert,
   User,
-  CircleDot,
-  Ellipsis,
   X
 } from "lucide-react";
+import { BrewTab } from "./brew-tab";
 
 const primary = [
   { href: "/home", label: "Home", icon: Home },
@@ -50,77 +49,93 @@ export function Navigation({
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   if (mobile) {
+    // The pour timer is full-screen: no tab bar while brewing.
+    if (pathname.startsWith("/brew/")) return null;
     const tabs = [
-      primary[0],
-      primary[1],
-      { href: "/brews/new", label: "Brew", icon: CircleDot },
-      { ...primary[3], label: "Journal" },
-      { href: "/profile", label: "More", icon: Ellipsis }
+      { href: "/home", label: "Today", icon: Home },
+      { href: "/recipes", label: "Recipes", icon: BookOpen },
+      { href: "/brews", label: "Journal", icon: NotebookPen }
     ];
+    const tab = ({ href, label, icon: Icon }: (typeof tabs)[number]) => (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active(href) ? "page" : undefined}
+        className="st-tab"
+      >
+        <Icon size={22} strokeWidth={1.7} aria-hidden />
+        <span>{label}</span>
+      </Link>
+    );
     return (
       <>
-        <nav className="mobile-nav" aria-label="Mobile primary">
-          {tabs.map(({ href, label, icon: Icon }) =>
-            label === "More" ? (
-              <button
-                key="more"
-                ref={moreTrigger}
-                type="button"
-                aria-haspopup="dialog"
-                aria-label="More destinations"
-                className="nav-link"
-                onClick={() => moreDialog.current?.showModal()}
-              >
-                <Icon size={21} strokeWidth={1.6} aria-hidden />
-                <span>More</span>
-              </button>
-            ) : (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active(href) ? "page" : undefined}
-                className="nav-link"
-              >
-                <Icon size={21} strokeWidth={1.6} aria-hidden />
-                <span>{label}</span>
-              </Link>
-            )
-          )}
+        <nav className="mobile-nav st-tabbar" aria-label="Mobile primary">
+          {tab(tabs[0])}
+          {tab(tabs[1])}
+          <BrewTab />
+          {tab(tabs[2])}
+          <button
+            ref={moreTrigger}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label="More destinations"
+            className="st-tab"
+            aria-current={
+              [primary[2], ...secondary].some((item) => active(item.href)) ? "page" : undefined
+            }
+            onClick={() => moreDialog.current?.showModal()}
+          >
+            <User size={22} strokeWidth={1.7} aria-hidden />
+            <span>Me</span>
+          </button>
         </nav>
         <dialog
           ref={moreDialog}
           onClose={() => moreTrigger.current?.focus({ preventScroll: true })}
-          className="more-dialog"
+          className="st-sheet-dialog"
           aria-labelledby="more-title"
           onClick={(event) => {
             if (event.target === event.currentTarget) moreDialog.current?.close();
           }}
         >
-          <div className="flex items-center justify-between px-6 py-5">
-            <h2 id="more-title" className="text-2xl font-semibold">
-              Make it your own.
-            </h2>
-            <button
-              type="button"
-              className="icon-link"
-              aria-label="Close menu"
-              onClick={() => moreDialog.current?.close()}
-            >
-              <X size={20} />
-            </button>
+          <div className="st-sheet">
+            <span className="st-sheet__grab" aria-hidden />
+            <div className="st-sheet__head">
+              <h2 id="more-title">Your coffee life</h2>
+              <button
+                type="button"
+                className="st-icon-btn"
+                aria-label="Close menu"
+                onClick={() => moreDialog.current?.close()}
+              >
+                <X size={20} aria-hidden />
+              </button>
+            </div>
+            <div className="st-menu">
+              {[primary[2], ...secondary].map(({ href, label, icon: Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="st-menu__item"
+                  aria-current={active(href) ? "page" : undefined}
+                  onClick={() => moreDialog.current?.close()}
+                >
+                  <Icon size={20} strokeWidth={1.7} aria-hidden />
+                  {label}
+                </Link>
+              ))}
+              {admin && (
+                <Link
+                  className="st-menu__item"
+                  href="/admin/moderation"
+                  onClick={() => moreDialog.current?.close()}
+                >
+                  <ShieldAlert size={20} strokeWidth={1.7} aria-hidden />
+                  Moderation
+                </Link>
+              )}
+            </div>
           </div>
-          {[primary[2], ...secondary].map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="nav-link"
-              aria-current={active(href) ? "page" : undefined}
-              onClick={() => moreDialog.current?.close()}
-            >
-              <Icon size={18} aria-hidden />
-              {label}
-            </Link>
-          ))}
         </dialog>
       </>
     );

@@ -12,6 +12,10 @@
   --color-accent-soft: oklch(95% 0.03 29);
   --color-on-accent: oklch(100% 0 0);
   --color-success: oklch(43% 0.1 150);
+  --color-border: oklch(62% 0.01 70);
+  --color-focus: var(--color-accent);
+  --color-scrim: oklch(16% 0.005 60 / 0.38);
+  --shadow-sheet: 0 -12px 40px rgba(28, 22, 16, 0.14);
   --font-display: "Arial", "Helvetica Neue", sans-serif;
   --font-body: "Arial", "Helvetica Neue", sans-serif;
   --font-outlier: "SFMono-Regular", Consolas, monospace;
@@ -32,4 +36,32 @@
   --radius-card: 12px;
   --radius-input: 8px;
   --radius-pill: 999px;
+  --radius-sheet: 20px;
+  --gutter: 20px;
+  --tap-min: 48px;
+  --control-height: 52px;
+  --control-xl: 72px;
+  --tabbar-height: 64px;
+  --chip-height: 40px;
+}
+
+/* Night brew: follows the system setting, for a dim kitchen at 6 am. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(17% 0.006 60);
+    --color-paper-2: oklch(21% 0.007 60);
+    --color-surface: oklch(23% 0.007 60);
+    --color-ink: oklch(95% 0.008 80);
+    --color-muted: oklch(74% 0.01 75);
+    --color-dim: oklch(70% 0.01 75);
+    --color-rule: oklch(32% 0.008 65);
+    --color-border: oklch(54% 0.01 70);
+    --color-accent: oklch(68% 0.19 33);
+    --color-accent-hover: oklch(73% 0.17 35);
+    --color-accent-soft: oklch(28% 0.06 29);
+    --color-on-accent: oklch(16% 0.005 60);
+    --color-success: oklch(74% 0.12 150);
+    --color-scrim: oklch(5% 0 0 / 0.6);
+    --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  }
 }

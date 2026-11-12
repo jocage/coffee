@@ -18,7 +18,7 @@ export async function saveBrewLogAction(formData: FormData): Promise<void> {
   revalidatePath("/home");
   revalidatePath("/notifications");
   revalidatePath("/community");
-  redirect("/brews");
+  redirect("/brews?saved=1");
 }
 
 export async function updateBrewLogAction(formData: FormData): Promise<void> {

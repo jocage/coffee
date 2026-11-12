@@ -1,13 +1,13 @@
 /* Hallmark · macrostructure: Workbench · theme: studied-DNA · source: user boards 2 + 4 */
 html:root {
-  color-scheme: light;
+  color-scheme: light dark;
   --background: var(--color-paper);
   --background-elevated: var(--color-surface);
   --surface: var(--color-paper-2);
   --surface-soft: var(--color-paper-2);
   --surface-cream: var(--color-paper);
   --border: var(--color-rule);
-  --border-strong: var(--color-muted);
+  --border-strong: var(--color-border);
   --text: var(--color-ink);
   --text-muted: var(--color-muted);
   --text-dim: var(--color-dim);

@@ -126,12 +126,16 @@ test("brew log form persists a new brew", async ({ page }) => {
   await page.getByLabel("Grind setting").fill(grind);
   await page.getByLabel("Notes").fill("Playwright espresso brew log entry");
   await Promise.all([
-    page.waitForURL("**/brews"),
+    page.waitForURL("**/brews?saved=1"),
     page.getByRole("button", { name: "Save to journal" }).click()
   ]);
 
   await expect(page.getByText("Espresso").first()).toBeVisible();
-  await page.getByRole("link", { name: "Open journal entry" }).click();
+  // Desktop shows the master/detail journal, phones show entry cards.
+  await page
+    .getByRole("link", { name: /^(Open journal entry|Details)$/ })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { name: /Espresso with/ })).toBeVisible();
   await expect(page.getByText("36 g", { exact: true })).toBeVisible();
   await expect(page.getByText(grind)).toBeVisible();
@@ -140,7 +144,7 @@ test("brew log form persists a new brew", async ({ page }) => {
 test("brew log detail renders actual brew data", async ({ page }) => {
   await page.goto("/brews");
   const href = await page
-    .getByRole("link", { name: "Open journal entry" })
+    .getByRole("link", { name: /^(Open journal entry|Details)$/ })
     .first()
     .getAttribute("href");
   expect(href).toMatch(/^\/brews\/.+/);
@@ -161,7 +165,7 @@ test("live brew mode controls timer flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Pour 1" })).toBeVisible();
   await Promise.all([
     page.waitForURL("**/brews/new?recipeId=recipe_morning_v60&**"),
-    page.getByRole("button", { name: "Finish & log brew" }).click()
+    page.getByRole("link", { name: "Finish & log brew" }).click()
   ]);
   await expect(page.getByLabel("Recipe", { exact: true })).toHaveValue("recipe_morning_v60");
 });
@@ -332,7 +336,9 @@ test("saved recipes appear in recipes saved tab", async ({ page }) => {
   ]);
 
   await page.goto("/recipes?view=saved");
-  await expect(page.getByRole("tab", { name: "Saved" })).toHaveAttribute("aria-selected", "true");
+  await expect(
+    page.getByRole("group", { name: "Quick filters" }).getByRole("button", { name: "Saved" })
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: /Set up your brew/i })).toBeVisible();
   await page.getByRole("button", { name: "Begin", exact: true }).click();
 });

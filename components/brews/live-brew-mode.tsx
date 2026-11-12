@@ -4,21 +4,18 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Coffee,
-  Droplets,
   Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
-  SkipForward,
-  Thermometer
+  SkipForward
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import type { Recipe } from "@/lib/domain";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { QuickLogSheet } from "@/components/brews/quick-log-sheet";
+import type { CoffeeBean, Recipe, Visibility } from "@/lib/domain";
 import { formatDuration } from "@/lib/format";
 import { getBrewTimerState } from "@/modules/brews/timer";
 import { scaleRecipeSteps } from "@/modules/recipes/recipe-math";
@@ -33,7 +30,15 @@ type PersistedTimer = {
   grind?: string;
 };
 
-export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
+export function LiveBrewMode({
+  recipe,
+  coffees,
+  defaultVisibility
+}: {
+  recipe: Recipe;
+  coffees: CoffeeBean[];
+  defaultVisibility: Visibility;
+}) {
   // Keep the existing key so an in-progress brew survives the redesign.
   const storageKey = `coffee-journey:brew-timer:${recipe.id}`;
   const [ready, setReady] = useState(false);
@@ -48,6 +53,9 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
     running: false
   });
   const [now, setNow] = useState(0);
+  const [logDismissed, setLogDismissed] = useState(false);
+  const [logRequested, setLogRequested] = useState(false);
+  const buzzedFor = useRef<string | null>(null);
   const adjustedRecipe = useMemo(
     () => ({
       ...recipe,
@@ -77,13 +85,21 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
       try {
         localStorage.setItem(
           storageKey,
-          JSON.stringify({ ...next, dose, water, temperature, grind })
+          JSON.stringify({
+            ...next,
+            dose,
+            water,
+            temperature,
+            grind,
+            total: recipe.totalTimeSeconds,
+            pausedAt: next.running ? null : Date.now()
+          })
         );
       } catch {
         /* Timer works even when storage is unavailable. */
       }
     },
-    [storageKey, dose, water, temperature, grind]
+    [storageKey, dose, water, temperature, grind, recipe.totalTimeSeconds]
   );
   const pauseOrResume = useCallback(() => {
     const currentTime = Date.now();
@@ -95,6 +111,8 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
     });
   }, [elapsedSeconds, timer.running, persist]);
   const reset = useCallback(() => {
+    setLogDismissed(false);
+    setLogRequested(false);
     setNow(Date.now());
     persist({ baseElapsed: 0, startedAt: Date.now(), running: true });
   }, [persist]);
@@ -168,7 +186,57 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [stage, complete, pauseOrResume, reset, skipStep]);
+  // Keep the screen on while pouring; re-acquire when the tab becomes visible again.
+  useEffect(() => {
+    if (!timer.running || stage !== "brewing" || complete) return;
+    if (!("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const request = async () => {
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) await next.release();
+        else lock = next;
+      } catch {
+        /* Wake lock is a convenience; the timer works without it. */
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void request();
+    };
+    void request();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [timer.running, stage, complete]);
 
+  const secondsToNext = state.nextStep ? state.nextStep.startsAtSeconds - elapsedSeconds : null;
+  const nextSoon = timer.running && secondsToNext !== null && secondsToNext <= 3;
+  // A short buzz three seconds before each pour, where the device supports it.
+  useEffect(() => {
+    if (!nextSoon || !state.nextStep || buzzedFor.current === state.nextStep.id) return;
+    buzzedFor.current = state.nextStep.id;
+    try {
+      navigator.vibrate?.(60);
+    } catch {
+      /* Not every browser allows vibration. */
+    }
+  }, [nextSoon, state.nextStep]);
+  const previousStep = stepIndex > 0 ? adjustedRecipe.steps[stepIndex - 1] : null;
+  const pourDelta = state.currentStep
+    ? state.currentStep.cumulativeWaterGrams - (previousStep?.cumulativeWaterGrams ?? 0)
+    : 0;
+  const logOpen = stage === "brewing" && ((complete && !logDismissed) || logRequested);
+  const clearStoredTimer = () => {
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      /* Nothing stored. */
+    }
+  };
   const finishQuery = new URLSearchParams({
     recipeId: recipe.id,
     dose: String(dose),
@@ -178,42 +246,42 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
     time: String(elapsedSeconds)
   });
   return (
-    <div className="brew-experience">
-      <div className="brew-header">
-        <Link href={`/recipes/${recipe.id}`} className="icon-link" aria-label="Back to recipe">
-          <ArrowLeft size={21} />
+    <div className="brew-experience st-brew">
+      <div className="st-brew__top">
+        <Link href={`/recipes/${recipe.id}`} className="st-icon-btn" aria-label="Back to recipe">
+          <ArrowLeft size={21} aria-hidden />
         </Link>
-        <span className="text-[10px] uppercase tracking-[.18em] text-[var(--text-muted)]">
-          {stage === "setup"
-            ? "Make it your own"
-            : complete
-              ? "A good cup."
-              : "A moment to slow down"}
-        </span>
-        <span className="w-9" />
-      </div>
-      <div className={stage === "setup" ? "setup-panel" : ""}>
-        <div className="brew-recipe mb-7">
-          <div className="brew-recipe-photo">
-            <Image src={recipe.coverUrl} alt="" fill sizes="54px" className="object-cover" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold">{recipe.title}</p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {recipe.method} · {recipe.grindLabel}
-            </p>
-          </div>
+        <div className="st-brew__recipe">
+          <span className="st-brew__photo">
+            <Image src={recipe.coverUrl} alt="" fill sizes="36px" className="object-cover" />
+          </span>
+          <span className="min-w-0">
+            <span className="st-brew__title">{recipe.title}</span>
+            <span className="st-cap">
+              {stage === "setup"
+                ? "Set up"
+                : complete
+                  ? "Done"
+                  : timer.running
+                    ? "Brewing"
+                    : "Paused"}
+            </span>
+          </span>
         </div>
-        {stage === "setup" ? (
-          <fieldset disabled={!ready} aria-busy={!ready} className="page-transition">
-            <h1>
-              Set up
-              <br />
-              your brew.
-            </h1>
+        <span className="w-12" aria-hidden />
+      </div>
+      {stage === "setup" ? (
+        <fieldset disabled={!ready} aria-busy={!ready} className="st-setup page-transition">
+          <h1>Set up your brew.</h1>
+          <p className="st-setup__lead">
+            Changing dose or water rescales every pour. Recipe: {recipe.doseGrams} g ·{" "}
+            {recipe.waterGrams} g · {recipe.temperatureCelsius}°C.
+          </p>
+          <div className="st-setup__grid">
             <SetupControl
               id="brew-dose"
-              label="Dose (coffee) · g"
+              label="Dose"
+              unit="g"
               value={dose}
               min={1}
               max={80}
@@ -222,7 +290,8 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
             />
             <SetupControl
               id="brew-water"
-              label="Water · g"
+              label="Water"
+              unit="g"
               value={water}
               min={20}
               max={1500}
@@ -231,173 +300,224 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
             />
             <SetupControl
               id="brew-temperature"
-              label="Water temperature · °C"
+              label="Temperature"
+              unit="°C"
               value={temperature}
               min={60}
               max={100}
               step={1}
               onChange={setTemperature}
             />
-            <div className="setup-control">
-              <label htmlFor="brew-grind">Grind setting · {recipe.grindLabel}</label>
+            <div className="st-field">
+              <label htmlFor="brew-grind" className="st-cap">
+                Grind · {recipe.grindLabel}
+              </label>
               <input
                 id="brew-grind"
-                className="focus-ring w-full bg-transparent text-xl"
+                className="st-input"
                 value={grind}
                 onChange={(event) => setGrind(event.target.value)}
               />
             </div>
-            <Button
-              className="mt-5 w-full"
-              size="lg"
+          </div>
+          <p className="st-setup__ratio st-cap">
+            Ratio 1:{dose > 0 ? Math.round((water / dose) * 10) / 10 : "—"} ·{" "}
+            {adjustedRecipe.steps.length} steps · {formatDuration(recipe.totalTimeSeconds)}
+          </p>
+          <div className="st-actionbar">
+            <button
+              type="button"
+              className="st-btn st-btn--primary st-btn--block"
               onClick={() => {
                 reset();
                 setStage("brewing");
               }}
             >
+              <Play size={18} fill="currentColor" aria-hidden />
               Begin
-              <ArrowRight size={17} aria-hidden />
-            </Button>
-          </fieldset>
-        ) : (
-          <>
-            <div className="brew-stage">
-              <div>
-                <div className="brew-phase" key={complete ? "complete" : state.currentStep?.id}>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    {complete ? "Brew complete" : `Phase ${stepIndex + 1} / ${recipe.steps.length}`}
-                  </p>
-                  <h2 className="mt-2">
-                    {complete ? "Enjoy your coffee." : state.currentStep?.label}
-                  </h2>
+            </button>
+          </div>
+        </fieldset>
+      ) : (
+        <div className="st-pour-layout">
+          <section className="st-pour" aria-label="Pour timer">
+            <div className="st-pour__head">
+              <span className="st-cap">
+                {complete ? "Brew complete" : `Step ${stepIndex + 1} of ${recipe.steps.length}`}
+              </span>
+              <dl className="st-pour__specs">
+                <div>
+                  <dt className="sr-only">Dose</dt>
+                  <dd>{dose} g</dd>
                 </div>
-                <p className="brew-clock" role="timer" aria-label="Elapsed brew time">
-                  {formatDuration(elapsedSeconds).padStart(5, "0")}
-                </p>
-                <div className="phase-dots" aria-label="Brew progress">
-                  {adjustedRecipe.steps.map((step, index) => (
-                    <div className="phase-dot" key={step.id}>
-                      <span
-                        style={{
-                          transform: `scaleX(${index < stepIndex || complete ? 1 : index === stepIndex ? 1 - state.remainingInStep / Math.max(1, (step.endsAtSeconds ?? state.nextStep?.startsAtSeconds ?? recipe.totalTimeSeconds) - step.startsAtSeconds) : 0})`
-                        }}
-                      />
-                    </div>
-                  ))}
+                <div>
+                  <dt className="sr-only">Water</dt>
+                  <dd>{water} g</dd>
                 </div>
-                <div className="brew-water">
-                  <strong>
-                    {complete ? water : (state.currentStep?.cumulativeWaterGrams ?? 0)} g
-                  </strong>
-                  <span>/ {water} g water target</span>
+                <div>
+                  <dt className="sr-only">Temperature</dt>
+                  <dd>{temperature}°C</dd>
                 </div>
-                <p
-                  className="text-sm leading-6 text-[var(--text-muted)]"
-                  key={`cue-${state.currentStep?.id}`}
-                >
-                  {complete
-                    ? "Take a moment. Notice the aroma, the sweetness, the finish."
-                    : state.currentStep?.instruction || state.currentStep?.cue}
-                </p>
-                <dl className="brew-specs border-t border-[var(--border)] pt-5">
-                  <div>
-                    <dt>
-                      <Thermometer size={14} />
-                      {temperature} °C
-                    </dt>
-                    <dd>Temperature</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <Coffee size={14} />
-                      {dose} g
-                    </dt>
-                    <dd>Dose</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <Droplets size={14} />
-                      {water} g
-                    </dt>
-                    <dd>Total water</dd>
-                  </div>
-                </dl>
-                <div className="brew-controls">
-                  <Button variant="secondary" size="icon" aria-label="Reset timer" onClick={reset}>
-                    <RotateCcw size={18} />
-                  </Button>
-                  <Button
-                    className="brew-play"
-                    data-running={timer.running && !complete}
-                    aria-label={complete ? "Brew complete" : timer.running ? "Pause" : "Resume"}
-                    disabled={complete}
-                    onClick={pauseOrResume}
-                  >
-                    {complete ? (
-                      <Check size={30} />
-                    ) : timer.running ? (
-                      <Pause size={30} fill="currentColor" />
-                    ) : (
-                      <Play size={30} fill="currentColor" />
-                    )}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    aria-label="Skip step"
-                    onClick={skipStep}
-                    disabled={!state.nextStep || complete}
-                  >
-                    <SkipForward size={18} />
-                  </Button>
-                </div>
-                <Link href={`/brews/new?${finishQuery}`} className="mt-7 block text-center">
-                  <Button
-                    variant={complete ? "primary" : "ghost"}
-                    className={complete ? "w-full" : ""}
-                    onClick={() => {
-                      setTimer({ baseElapsed: elapsedSeconds, startedAt: null, running: false });
-                      try {
-                        localStorage.removeItem(storageKey);
-                      } catch {
-                        /* Local state is already paused. */
-                      }
-                    }}
-                  >
-                    {complete ? "How was it? Save to journal" : "Finish & log brew"}
-                    <ArrowRight size={16} />
-                  </Button>
-                </Link>
-              </div>
-              <div className="brew-visual">
-                <Image
-                  src={recipe.coverUrl}
-                  alt={`${recipe.method} brewing`}
-                  fill
-                  priority
-                  sizes="(max-width:767px) 90vw, 40vw"
-                />
-                {timer.running && !complete && <span className="pour-stream" aria-hidden />}
-              </div>
+              </dl>
             </div>
-            <ol className="brew-timeline">
-              {adjustedRecipe.steps.map((step, index) => (
-                <li
+            <div className="brew-phase" key={complete ? "complete" : state.currentStep?.id}>
+              <h2 className="st-pour__step">
+                {complete ? "Enjoy your coffee." : state.currentStep?.label}
+              </h2>
+              <p className="st-pour__clock" role="timer" aria-label="Elapsed brew time">
+                {formatDuration(elapsedSeconds)}
+                <small>/ {formatDuration(recipe.totalTimeSeconds)}</small>
+              </p>
+              <p className="brew-water st-pour__now">
+                {complete ? "Total " : "Pour to "}
+                <strong>
+                  {complete ? water : (state.currentStep?.cumulativeWaterGrams ?? 0)} g
+                </strong>
+              </p>
+              <p className="st-pour__hint">
+                {complete
+                  ? "Notice the aroma, the sweetness, the finish."
+                  : [
+                      state.currentStep?.instruction || state.currentStep?.cue,
+                      pourDelta > 0 ? `+${pourDelta} g on the scale.` : null
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+              </p>
+            </div>
+            <div
+              className="st-bar"
+              role="progressbar"
+              aria-label="Brew progress"
+              aria-valuemin={0}
+              aria-valuemax={recipe.totalTimeSeconds}
+              aria-valuenow={elapsedSeconds}
+              aria-valuetext={`${formatDuration(elapsedSeconds)} of ${formatDuration(recipe.totalTimeSeconds)}`}
+            >
+              <span
+                className="st-bar__fill"
+                style={{
+                  transform: `scaleX(${Math.min(1, elapsedSeconds / Math.max(1, recipe.totalTimeSeconds))})`
+                }}
+              />
+              {adjustedRecipe.steps.slice(1).map((step) => (
+                <span
                   key={step.id}
-                  aria-current={!complete && index === stepIndex ? "step" : undefined}
-                >
-                  <span>{formatDuration(step.startsAtSeconds)}</span>
-                  <span>
-                    <strong>{step.label}</strong>
-                    <span className="block mt-1 opacity-75">{step.instruction}</span>
-                  </span>
-                  <span>{step.cumulativeWaterGrams} g</span>
-                </li>
+                  className="st-bar__tick"
+                  style={{
+                    left: `${(step.startsAtSeconds / Math.max(1, recipe.totalTimeSeconds)) * 100}%`
+                  }}
+                />
               ))}
-            </ol>
-          </>
-        )}
-      </div>
+            </div>
+            {!complete && state.nextStep ? (
+              <div className="st-pour__next" data-soon={nextSoon || undefined}>
+                <span className="st-muted">
+                  Next at {formatDuration(state.nextStep.startsAtSeconds)}
+                </span>
+                <span>
+                  <b>{state.nextStep.label}</b> → {state.nextStep.cumulativeWaterGrams} g
+                </span>
+              </div>
+            ) : null}
+            <div className="st-pour__controls">
+              <button
+                type="button"
+                className="st-pour__side"
+                aria-label="Reset timer"
+                onClick={reset}
+              >
+                <RotateCcw size={20} aria-hidden />
+              </button>
+              {complete ? (
+                <button
+                  type="button"
+                  className="st-pour__main"
+                  aria-label="Save to journal"
+                  onClick={() => {
+                    setLogDismissed(false);
+                    setLogRequested(true);
+                  }}
+                >
+                  <Check size={30} aria-hidden />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="st-pour__main"
+                  data-running={timer.running || undefined}
+                  aria-label={timer.running ? "Pause" : "Resume"}
+                  onClick={pauseOrResume}
+                >
+                  {timer.running ? (
+                    <Pause size={30} fill="currentColor" aria-hidden />
+                  ) : (
+                    <Play size={30} fill="currentColor" aria-hidden />
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                className="st-pour__side"
+                aria-label="Skip step"
+                onClick={skipStep}
+                disabled={!state.nextStep || complete}
+              >
+                <SkipForward size={20} aria-hidden />
+              </button>
+            </div>
+            {!complete ? (
+              <Link
+                href={`/brews/new?${finishQuery}`}
+                className="st-link st-pour__finish"
+                onClick={() => {
+                  setTimer({ baseElapsed: elapsedSeconds, startedAt: null, running: false });
+                  clearStoredTimer();
+                }}
+              >
+                Finish & log brew
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+            ) : null}
+          </section>
+          <ol className="st-steps" aria-label="Recipe steps">
+            {adjustedRecipe.steps.map((step, index) => (
+              <li
+                key={step.id}
+                className="st-step"
+                data-state={
+                  complete || index < stepIndex ? "done" : index === stepIndex ? "now" : undefined
+                }
+                aria-current={!complete && index === stepIndex ? "step" : undefined}
+              >
+                <span className="st-step__t">{formatDuration(step.startsAtSeconds)}</span>
+                <span className="st-step__dot" aria-hidden />
+                <span className="min-w-0">
+                  <span className="st-step__name">{step.label}</span>
+                  {step.instruction ? (
+                    <span className="st-step__text">{step.instruction}</span>
+                  ) : null}
+                </span>
+                <span className="st-step__g">{step.cumulativeWaterGrams} g</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {logOpen ? (
+        <QuickLogSheet
+          recipe={adjustedRecipe}
+          elapsedSeconds={elapsedSeconds}
+          coffees={coffees}
+          defaultVisibility={defaultVisibility}
+          detailsHref={`/brews/new?${finishQuery}`}
+          onSubmit={clearStoredTimer}
+          onClose={() => {
+            setLogDismissed(true);
+            setLogRequested(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -405,6 +525,7 @@ export function LiveBrewMode({ recipe }: { recipe: Recipe }) {
 function SetupControl({
   id,
   label,
+  unit,
   value,
   min,
   max,
@@ -413,6 +534,7 @@ function SetupControl({
 }: {
   id: string;
   label: string;
+  unit: string;
   value: number;
   min: number;
   max: number;
@@ -424,46 +546,38 @@ function SetupControl({
       Math.round(Math.min(max, Math.max(min, Number.isFinite(next) ? next : min)) * 10) / 10
     );
   return (
-    <div className="setup-control">
-      <label htmlFor={id}>{label}</label>
-      <div className="setup-value">
+    <div className="st-field">
+      <label htmlFor={id} className="st-cap">
+        {label} · {unit}
+      </label>
+      <div className="st-stepper">
+        <button
+          type="button"
+          aria-label={`Decrease ${label.toLowerCase()}`}
+          onClick={() => update(value - step)}
+          disabled={value <= min}
+        >
+          <Minus size={20} aria-hidden />
+        </button>
         <input
           id={id}
           type="number"
+          inputMode="decimal"
           min={min}
           max={max}
           step={step}
           value={value}
           onChange={(event) => update(event.target.valueAsNumber)}
         />
-        <div className="setup-stepper">
-          <button
-            type="button"
-            aria-label={`Decrease ${label}`}
-            onClick={() => update(value - step)}
-            disabled={value <= min}
-          >
-            <Minus size={17} />
-          </button>
-          <button
-            type="button"
-            aria-label={`Increase ${label}`}
-            onClick={() => update(value + step)}
-            disabled={value >= max}
-          >
-            <Plus size={17} />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label={`Increase ${label.toLowerCase()}`}
+          onClick={() => update(value + step)}
+          disabled={value >= max}
+        >
+          <Plus size={20} aria-hidden />
+        </button>
       </div>
-      <input
-        type="range"
-        aria-label={`${label} slider`}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => update(event.target.valueAsNumber)}
-      />
     </div>
   );
 }

@@ -1,9 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { Input, Select } from "@/components/ui/form";
+import { useEffect, useRef, useState, useTransition } from "react";
 import type { BrewMethod, GearItem, Visibility } from "@/lib/domain";
 
 type SetupFilter = "all" | "compatible";
@@ -19,8 +18,35 @@ type FilterValues = {
   setup: SetupFilter;
 };
 
+type FilterKey = keyof FilterValues;
+
+const defaults: FilterValues = {
+  q: "",
+  view: "mine",
+  visibility: "all",
+  method: "all",
+  dripperId: "",
+  grinderId: "",
+  filterId: "",
+  setup: "all"
+};
+
+export function recipesHref(values: FilterValues) {
+  const params = new URLSearchParams();
+  if (values.q?.trim()) params.set("q", values.q.trim());
+  if (values.view === "saved") params.set("view", "saved");
+  if (values.visibility !== "all") params.set("visibility", values.visibility);
+  if (values.method !== "all") params.set("method", values.method);
+  if (values.dripperId) params.set("dripperId", values.dripperId);
+  if (values.grinderId) params.set("grinderId", values.grinderId);
+  if (values.filterId) params.set("filterId", values.filterId);
+  if (values.setup !== "all") params.set("setup", values.setup);
+  return params.size > 0 ? `/recipes?${params.toString()}` : "/recipes";
+}
+
 export function RecipeFiltersForm({
   values,
+  resultCount,
   visibilityOptions,
   methodOptions,
   drippers,
@@ -28,6 +54,7 @@ export function RecipeFiltersForm({
   filters
 }: {
   values: FilterValues;
+  resultCount: number;
   visibilityOptions: Array<{ value: Visibility | "all"; label: string }>;
   methodOptions: Array<{ value: BrewMethod | "all"; label: string }>;
   drippers: GearItem[];
@@ -37,151 +64,282 @@ export function RecipeFiltersForm({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [query, setQuery] = useState(values.q ?? "");
+  const sheet = useRef<HTMLDialogElement>(null);
+  const sheetTrigger = useRef<HTMLButtonElement>(null);
+
+  function apply(next: Partial<FilterValues>) {
+    const href = recipesHref({ ...values, q: query, ...next });
+    startTransition(() => router.replace(href, { scroll: false }));
+  }
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed === (values.q ?? "")) {
-      return;
-    }
-
+    if (trimmed === (values.q ?? "")) return;
     const timeout = window.setTimeout(() => {
-      applyFilter("q", trimmed);
-    }, 450);
-
+      const href = recipesHref({ ...values, q: trimmed });
+      startTransition(() => router.replace(href, { scroll: false }));
+    }, 300);
     return () => window.clearTimeout(timeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, values.q]);
+  }, [query, values, router]);
 
-  function applyFilter(name: keyof FilterValues | "q", value: string) {
-    const params = new URLSearchParams();
+  const toggle = <K extends FilterKey>(key: K, on: FilterValues[K]) =>
+    apply({ [key]: values[key] === on ? defaults[key] : on } as Partial<FilterValues>);
 
-    if (values.view === "saved") params.set("view", "saved");
-    if ((name === "q" ? value : values.q)?.trim()) {
-      params.set("q", (name === "q" ? value : (values.q ?? "")).trim());
-    }
-
-    const nextVisibility = name === "visibility" ? value : values.visibility;
-    const nextMethod = name === "method" ? value : values.method;
-    const nextDripperId = name === "dripperId" ? value : values.dripperId;
-    const nextGrinderId = name === "grinderId" ? value : values.grinderId;
-    const nextFilterId = name === "filterId" ? value : values.filterId;
-    const nextSetup = name === "setup" ? value : values.setup;
-
-    if (nextVisibility !== "all") params.set("visibility", nextVisibility);
-    if (nextMethod !== "all") params.set("method", nextMethod);
-    if (nextDripperId) params.set("dripperId", nextDripperId);
-    if (nextGrinderId) params.set("grinderId", nextGrinderId);
-    if (nextFilterId) params.set("filterId", nextFilterId);
-    if (nextSetup !== "all") params.set("setup", nextSetup);
-
-    const href = params.size > 0 ? `/recipes?${params.toString()}` : "/recipes";
-    startTransition(() => {
-      router.push(href);
-    });
-  }
+  const activeCount = [
+    values.view === "saved",
+    values.visibility !== "all",
+    values.method !== "all",
+    Boolean(values.dripperId),
+    Boolean(values.grinderId),
+    Boolean(values.filterId),
+    values.setup !== "all"
+  ].filter(Boolean).length;
+  const methods = methodOptions.filter((option) => option.value !== "all");
+  const noun = resultCount === 1 ? "recipe" : "recipes";
 
   return (
-    <div className="mb-5 grid gap-3">
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_150px_150px_180px_180px_160px_160px]">
-        <Input
+    <div className="st-finder">
+      <div className="st-search">
+        <Search size={20} strokeWidth={1.7} aria-hidden />
+        <input
+          type="search"
           value={query}
-          placeholder="Search my recipes..."
+          placeholder="Recipe, author, brewer…"
           aria-label="Search recipes"
+          enterKeyHint="search"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
-              applyFilter("q", query.trim());
+              apply({ q: query.trim() });
+              event.currentTarget.blur();
             }
           }}
         />
-        <Select
-          value={values.visibility}
-          aria-label="Filter recipes by visibility"
-          disabled={isPending}
-          onChange={(event) => applyFilter("visibility", event.target.value)}
-          className="md:w-40"
+        {query ? (
+          <button
+            type="button"
+            className="st-search__clear"
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery("");
+              apply({ q: "" });
+            }}
+          >
+            <X size={18} aria-hidden />
+          </button>
+        ) : null}
+        <button
+          ref={sheetTrigger}
+          type="button"
+          className="st-search__filter"
+          aria-haspopup="dialog"
+          aria-label={activeCount ? `Filters, ${activeCount} active` : "Filters"}
+          onClick={() => sheet.current?.showModal()}
         >
-          {visibilityOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={values.method}
-          aria-label="Filter recipes by method"
-          disabled={isPending}
-          onChange={(event) => applyFilter("method", event.target.value)}
-        >
-          {methodOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={values.dripperId}
-          aria-label="Filter recipes by dripper"
-          disabled={isPending}
-          onChange={(event) => applyFilter("dripperId", event.target.value)}
-        >
-          <option value="">Any dripper</option>
-          {drippers.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={values.grinderId}
-          aria-label="Filter recipes by grinder"
-          disabled={isPending}
-          onChange={(event) => applyFilter("grinderId", event.target.value)}
-        >
-          <option value="">Any grinder</option>
-          {grinders.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={values.filterId}
-          aria-label="Filter recipes by filter"
-          disabled={isPending}
-          onChange={(event) => applyFilter("filterId", event.target.value)}
-        >
-          <option value="">Any filter</option>
-          {filters.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          value={values.setup}
-          aria-label="Filter recipes by setup"
-          disabled={isPending}
-          onChange={(event) => applyFilter("setup", event.target.value)}
-        >
-          <option value="all">Any setup</option>
-          <option value="compatible">My setup</option>
-        </Select>
+          <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden />
+          {activeCount ? <span className="st-search__count">{activeCount}</span> : null}
+        </button>
       </div>
-      <p
-        className="flex min-h-5 items-center gap-2 text-xs text-[var(--text-muted)]"
-        aria-live="polite"
-      >
+
+      <div className="st-chips" role="group" aria-label="Quick filters">
+        <button
+          type="button"
+          className="st-chip st-chip--accent"
+          aria-pressed={values.setup === "compatible"}
+          onClick={() => toggle("setup", "compatible")}
+        >
+          Fits my setup
+        </button>
+        <button
+          type="button"
+          className="st-chip"
+          aria-pressed={values.view === "saved"}
+          onClick={() => toggle("view", "saved")}
+        >
+          Saved
+        </button>
+        {methods.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className="st-chip"
+            aria-pressed={values.method === option.value}
+            onClick={() => toggle("method", option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="st-finder__status" aria-live="polite">
         {isPending ? (
-          <>
+          <span className="inline-flex items-center gap-2">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            Updating recipes...
-          </>
+            Updating…
+          </span>
         ) : (
-          "Filters apply automatically."
+          <span className="st-cap">
+            {resultCount} {values.view === "saved" ? `saved ${noun}` : noun}
+          </span>
         )}
-      </p>
+        {activeCount || values.q ? (
+          <button
+            type="button"
+            className="st-link"
+            onClick={() => {
+              setQuery("");
+              apply({ ...defaults });
+            }}
+          >
+            Clear all
+          </button>
+        ) : null}
+      </div>
+
+      <dialog
+        ref={sheet}
+        className="st-sheet-dialog"
+        aria-labelledby="recipe-filters-title"
+        onClose={() => sheetTrigger.current?.focus({ preventScroll: true })}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) sheet.current?.close();
+        }}
+      >
+        <div className="st-sheet">
+          <span className="st-sheet__grab" aria-hidden />
+          <div className="st-sheet__head">
+            <h2 id="recipe-filters-title">Filters</h2>
+            <button
+              type="button"
+              className="st-btn st-btn--ghost"
+              disabled={!activeCount}
+              onClick={() =>
+                apply({
+                  view: "mine",
+                  visibility: "all",
+                  method: "all",
+                  dripperId: "",
+                  grinderId: "",
+                  filterId: "",
+                  setup: "all"
+                })
+              }
+            >
+              Reset
+            </button>
+          </div>
+          <div className="st-sheet__body">
+            <div className="st-toggle">
+              <span id="fits-label">
+                Fits my setup
+                <small>Only recipes your drippers, grinders and filters can brew</small>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                className="st-switch"
+                aria-checked={values.setup === "compatible"}
+                aria-labelledby="fits-label"
+                onClick={() => toggle("setup", "compatible")}
+              />
+            </div>
+            <ChipGroup
+              label="Show"
+              value={values.view}
+              options={[
+                { value: "mine", label: "My recipes" },
+                { value: "saved", label: "Saved" }
+              ]}
+              onSelect={(view) => apply({ view })}
+            />
+            <ChipGroup
+              label="Brewer"
+              value={values.method}
+              options={methodOptions}
+              onSelect={(method) => apply({ method })}
+            />
+            {drippers.length > 0 ? (
+              <ChipGroup
+                label="Dripper"
+                value={values.dripperId}
+                options={[{ value: "", label: "Any" }, ...gearOptions(drippers)]}
+                onSelect={(dripperId) => apply({ dripperId })}
+              />
+            ) : null}
+            {grinders.length > 0 ? (
+              <ChipGroup
+                label="Grinder"
+                value={values.grinderId}
+                options={[{ value: "", label: "Any" }, ...gearOptions(grinders)]}
+                onSelect={(grinderId) => apply({ grinderId })}
+              />
+            ) : null}
+            {filters.length > 0 ? (
+              <ChipGroup
+                label="Filter paper"
+                value={values.filterId}
+                options={[{ value: "", label: "Any" }, ...gearOptions(filters)]}
+                onSelect={(filterId) => apply({ filterId })}
+              />
+            ) : null}
+            <ChipGroup
+              label="Visibility"
+              value={values.visibility}
+              options={visibilityOptions}
+              onSelect={(visibility) => apply({ visibility })}
+            />
+          </div>
+          <button
+            type="button"
+            className="st-btn st-btn--primary st-btn--block"
+            onClick={() => sheet.current?.close()}
+          >
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : resultCount === 0 ? (
+              "No matches — close"
+            ) : (
+              `Show ${resultCount} ${noun}`
+            )}
+          </button>
+        </div>
+      </dialog>
     </div>
+  );
+}
+
+function gearOptions(items: GearItem[]) {
+  return items.map((item) => ({ value: item.id, label: item.name }));
+}
+
+function ChipGroup<T extends string>({
+  label,
+  value,
+  options,
+  onSelect
+}: {
+  label: string;
+  value: T;
+  options: Array<{ value: T; label: string }>;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <fieldset className="st-chip-group">
+      <legend className="st-cap">{label}</legend>
+      <div>
+        {options.map((option) => (
+          <button
+            key={option.value || "any"}
+            type="button"
+            className="st-chip"
+            aria-pressed={value === option.value}
+            onClick={() => onSelect(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
