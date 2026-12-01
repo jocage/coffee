@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { RecipeForm } from "@/components/forms/recipe-form";
 import { updateRecipeAction } from "@/lib/server-actions/recipes";
 import { getOwnedRecipeById } from "@/lib/data/queries";
@@ -9,6 +9,10 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
 
   if (!recipe) {
     notFound();
+  }
+
+  if (recipe.sourceRecipe && recipe.id.startsWith("atlas:")) {
+    redirect(`/recipes/catalog/${encodeURIComponent(recipe.id)}`);
   }
 
   return (

@@ -52,6 +52,8 @@ export type UserProfile = {
   };
 };
 
+export type RecipeServingStyle = "hot" | "iced";
+
 export type AtlasRecipe = {
   id: string;
   title: string;
@@ -152,6 +154,7 @@ export type DripperCatalogItem = {
 export type Recipe = {
   id: string;
   sourceRecipe?: AtlasRecipe;
+  servingStyle?: RecipeServingStyle;
   parentRecipeId?: string;
   slug: string;
   title: string;

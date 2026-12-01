@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Download, Plus, Upload } from "lucide-react";
+import { RecipeFavoriteButton } from "@/components/coffee/recipe-favorite-button";
 import { RecipeCard } from "@/components/coffee/recipe-card";
 import { RecipeRow } from "@/components/coffee/recipe-row";
 import { RecipeFiltersForm } from "@/components/forms/recipe-filters-form";
-import { getMyGear, getMyRecipes, getSavedRecipes } from "@/lib/data/queries";
+import { getCurrentUser, getMyGear, getMyRecipes, getSavedRecipes } from "@/lib/data/queries";
+import { recipeServingStyleSchema } from "@/lib/validators/recipes";
 import type { BrewMethod, Visibility } from "@/lib/domain";
 
 type SetupFilter = "all" | "compatible";
@@ -38,6 +40,7 @@ export default async function RecipesPage({
     visibility?: string;
     view?: string;
     method?: string;
+    serve?: string;
     gearId?: string;
     dripperId?: string;
     grinderId?: string;
@@ -53,9 +56,15 @@ export default async function RecipesPage({
   const method = methodFilters.some((option) => option.value === params.method)
     ? (params.method as BrewMethod | "all")
     : "all";
+  const servingStyle = recipeServingStyleSchema.safeParse(params.serve).data;
   const view = params.view === "saved" ? "saved" : "mine";
+  const favoritesQuery = new URLSearchParams({ view: "saved" });
+  for (const [key, value] of Object.entries(params)) {
+    if (key !== "view" && key !== "favorite" && typeof value === "string" && value)
+      favoritesQuery.set(key, value);
+  }
   const setup: SetupFilter = params.setup === "compatible" ? "compatible" : "all";
-  const gear = await getMyGear();
+  const [gear, viewer] = await Promise.all([getMyGear(), getCurrentUser()]);
   const drippers = gear
     .filter((item) => item.type === "dripper")
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -87,6 +96,7 @@ export default async function RecipesPage({
           query: params.q,
           method,
           visibility,
+          servingStyle,
           dripperId,
           grinderId,
           filterId,
@@ -97,6 +107,7 @@ export default async function RecipesPage({
           query: params.q,
           method,
           visibility,
+          servingStyle,
           dripperId,
           grinderId,
           filterId,
@@ -114,6 +125,9 @@ export default async function RecipesPage({
           </p>
         </div>
         <div className="flex gap-2">
+          <Link href="/recipes/catalog" className="st-head-action w-auto! shrink-0 px-3!">
+            Catalog
+          </Link>
           <Link href="/recipes/import" className="st-head-action" aria-label="Import recipes">
             <Upload className="h-4 w-4" aria-hidden />
             <span>Import</span>
@@ -147,6 +161,7 @@ export default async function RecipesPage({
           q: params.q,
           view,
           visibility,
+          servingStyle,
           method,
           dripperId,
           grinderId,
@@ -161,35 +176,81 @@ export default async function RecipesPage({
         filters={filters}
       />
       {recipes.length > 0 ? (
-        <>
-          <div className="recipes-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recipes.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} owned={view === "mine"} />
-            ))}
-          </div>
-          <div className="recipes-rows">
-            {recipes.map((recipe) => (
-              <RecipeRow key={recipe.id} recipe={recipe} owned={view === "mine"} />
-            ))}
-          </div>
-        </>
+        view === "saved" ? (
+          <ul className="divide-y divide-[var(--border)]">
+            {recipes.map((recipe) => {
+              const href =
+                recipe.sourceRecipe && recipe.id.startsWith("atlas:")
+                  ? `/recipes/catalog/${encodeURIComponent(recipe.id)}`
+                  : recipe.author.id === viewer.id
+                    ? `/recipes/${recipe.id}`
+                    : `/r/${recipe.author.handle}/${recipe.slug}`;
+              return (
+                <li
+                  key={recipe.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div>
+                    <Link href={href} className="st-link font-medium">
+                      {recipe.title}
+                    </Link>
+                    <p className="text-sm text-[var(--text-muted)]">{recipe.method}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {!href.startsWith("/recipes/catalog/") ? (
+                      <Link
+                        href={`/brew/${recipe.id}`}
+                        className="st-btn st-btn--secondary"
+                        aria-label={`Brew ${recipe.title}`}
+                      >
+                        Brew
+                      </Link>
+                    ) : null}
+                    <RecipeFavoriteButton
+                      id={recipe.id}
+                      title={recipe.title}
+                      favorite
+                      returnTo={`/recipes?${favoritesQuery}`}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <>
+            <div className="recipes-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {recipes.map((recipe) => (
+                <RecipeCard
+                  key={recipe.id}
+                  recipe={recipe}
+                  owned={recipe.author.id === viewer.id}
+                />
+              ))}
+            </div>
+            <div className="recipes-rows">
+              {recipes.map((recipe) => (
+                <RecipeRow key={recipe.id} recipe={recipe} owned={recipe.author.id === viewer.id} />
+              ))}
+            </div>
+          </>
+        )
       ) : (
         <div className="st-empty">
           <h2>
             {view === "saved"
-              ? "No saved recipes match"
-              : params.q || method !== "all" || setup !== "all"
+              ? "No favorites match"
+              : params.q || servingStyle || method !== "all" || setup !== "all"
                 ? "No matches"
                 : "No recipes yet"}
           </h2>
           <p>
             {view === "saved"
-              ? "Save recipes from public pages to build this list, or clear the filters."
-              : "Try fewer filters, or import recipes from the atlas."}
+              ? "Add recipes to favorites from the catalog or your recipe page."
+              : "Copy a recipe from the shared catalog, or try fewer filters."}
           </p>
-          <Link href="/recipes/import" className="st-btn st-btn--secondary">
-            <Upload className="h-4 w-4" aria-hidden />
-            Import recipes
+          <Link href="/recipes/catalog" className="st-btn st-btn--secondary">
+            Browse shared catalog
           </Link>
         </div>
       )}

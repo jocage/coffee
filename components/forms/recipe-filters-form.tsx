@@ -3,7 +3,7 @@
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import type { BrewMethod, GearItem, Visibility } from "@/lib/domain";
+import type { BrewMethod, GearItem, RecipeServingStyle, Visibility } from "@/lib/domain";
 
 type SetupFilter = "all" | "compatible";
 
@@ -12,6 +12,7 @@ type FilterValues = {
   view: "mine" | "saved";
   visibility: Visibility | "all";
   method: BrewMethod | "all";
+  servingStyle?: RecipeServingStyle;
   dripperId: string;
   grinderId: string;
   filterId: string;
@@ -25,6 +26,7 @@ const defaults: FilterValues = {
   view: "mine",
   visibility: "all",
   method: "all",
+  servingStyle: undefined,
   dripperId: "",
   grinderId: "",
   filterId: "",
@@ -37,6 +39,7 @@ export function recipesHref(values: FilterValues) {
   if (values.view === "saved") params.set("view", "saved");
   if (values.visibility !== "all") params.set("visibility", values.visibility);
   if (values.method !== "all") params.set("method", values.method);
+  if (values.servingStyle) params.set("serve", values.servingStyle);
   if (values.dripperId) params.set("dripperId", values.dripperId);
   if (values.grinderId) params.set("grinderId", values.grinderId);
   if (values.filterId) params.set("filterId", values.filterId);
@@ -89,6 +92,7 @@ export function RecipeFiltersForm({
     values.view === "saved",
     values.visibility !== "all",
     values.method !== "all",
+    Boolean(values.servingStyle),
     Boolean(values.dripperId),
     Boolean(values.grinderId),
     Boolean(values.filterId),
@@ -157,8 +161,19 @@ export function RecipeFiltersForm({
           aria-pressed={values.view === "saved"}
           onClick={() => toggle("view", "saved")}
         >
-          Saved
+          Favorites
         </button>
+        {(["hot", "iced"] as const).map((style) => (
+          <button
+            key={style}
+            type="button"
+            className="st-chip"
+            aria-pressed={values.servingStyle === style}
+            onClick={() => toggle("servingStyle", style)}
+          >
+            {style === "hot" ? "Hot" : "Cold / iced"}
+          </button>
+        ))}
         {methods.map((option) => (
           <button
             key={option.value}
@@ -180,7 +195,7 @@ export function RecipeFiltersForm({
           </span>
         ) : (
           <span className="st-cap">
-            {resultCount} {values.view === "saved" ? `saved ${noun}` : noun}
+            {resultCount} {values.view === "saved" ? `favorite ${noun}` : noun}
           </span>
         )}
         {activeCount || values.q ? (
@@ -219,6 +234,7 @@ export function RecipeFiltersForm({
                   view: "mine",
                   visibility: "all",
                   method: "all",
+                  servingStyle: undefined,
                   dripperId: "",
                   grinderId: "",
                   filterId: "",
@@ -249,7 +265,7 @@ export function RecipeFiltersForm({
               value={values.view}
               options={[
                 { value: "mine", label: "My recipes" },
-                { value: "saved", label: "Saved" }
+                { value: "saved", label: "Favorites" }
               ]}
               onSelect={(view) => apply({ view })}
             />

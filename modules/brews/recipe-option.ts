@@ -1,4 +1,4 @@
-import type { Recipe } from "@/lib/domain";
+import type { Recipe, RecipeServingStyle } from "@/lib/domain";
 
 export type BrewRecipeOption = Pick<
   Recipe,
@@ -14,4 +14,5 @@ export type BrewRecipeOption = Pick<
   authorName: string;
   coffeeId: string | null;
   grindSetting: string | null;
+  servingStyle: RecipeServingStyle | null;
 };

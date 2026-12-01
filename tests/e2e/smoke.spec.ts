@@ -93,6 +93,7 @@ test("recipe form persists multiple ordered brew steps", async ({ page }) => {
 
   await page.goto("/recipes/new");
   await page.getByLabel("Recipe name").fill(title);
+  await page.getByLabel("Serve", { exact: true }).selectOption("iced");
   await page.getByRole("button", { name: "Add step" }).click();
   await page.locator('input[name="stepLabel"]').nth(1).fill("Pour 2");
   await page.locator('input[name="stepStartsAtSeconds"]').nth(1).fill("45");
@@ -110,6 +111,8 @@ test("recipe form persists multiple ordered brew steps", async ({ page }) => {
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText("Pour 2")).toBeVisible();
   await expect(page.getByText("Second steady pour")).toBeVisible();
+  await page.goto(`${page.url()}/edit`);
+  await expect(page.getByLabel("Serve", { exact: true })).toHaveValue("iced");
 });
 
 test("brew log form persists a new brew", async ({ page }) => {
@@ -119,7 +122,7 @@ test("brew log form persists a new brew", async ({ page }) => {
   const search = page.getByRole("searchbox", { name: "Search recipes" });
   await search.fill("morning");
   await page.getByLabel("Filter recipes by method").selectOption("V60");
-  await page.getByRole("button", { name: /Morning Clarity/ }).click();
+  await page.getByRole("button", { name: /^Morning Clarity with V60/ }).click();
   await expect(page.getByRole("link", { name: "Brew with this recipe" })).toHaveAttribute(
     "href",
     "/brew/recipe_morning_v60"
@@ -345,7 +348,7 @@ test("recipe comments persist and render", async ({ page }) => {
   await expect(page.getByText(`Reported comment: ${body}`)).toBeVisible();
 });
 
-test("saved recipes appear in recipes saved tab", async ({ page }) => {
+test("saved recipes can be managed from Favorites", async ({ page }) => {
   await page.goto("/r/tetsu/morning-clarity-v60");
   await Promise.all([
     page.waitForURL("**/r/tetsu/morning-clarity-v60?saved=1"),
@@ -354,10 +357,17 @@ test("saved recipes appear in recipes saved tab", async ({ page }) => {
 
   await page.goto("/recipes?view=saved");
   await expect(
-    page.getByRole("group", { name: "Quick filters" }).getByRole("button", { name: "Saved" })
+    page.getByRole("group", { name: "Quick filters" }).getByRole("button", { name: "Favorites" })
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { name: /Set up your brew/i })).toBeVisible();
-  await page.getByRole("button", { name: "Begin", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Morning Clarity with V60", exact: true })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Remove from favorites: Morning Clarity with V60" })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Morning Clarity with V60", exact: true })
+  ).toHaveCount(0);
 });
 
 test("public recipe can be remixed into an editable draft", async ({ page }) => {

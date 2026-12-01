@@ -6,7 +6,8 @@ import { formatDuration } from "@/lib/format";
 
 /** Compact, thumb-friendly recipe result with a direct Brew button (mobile list). */
 export function RecipeRow({ recipe, owned = false }: { recipe: Recipe; owned?: boolean }) {
-  const href = owned ? `/recipes/${recipe.id}` : `/r/${recipe.author.handle}/${recipe.slug}`;
+  const catalog = Boolean(recipe.sourceRecipe && recipe.id.startsWith("atlas:"));
+  const href = catalog ? `/recipes/catalog/${encodeURIComponent(recipe.id)}` : owned ? `/recipes/${recipe.id}` : `/r/${recipe.author.handle}/${recipe.slug}`;
   const temperature =
     recipe.sourceRecipe?.temperature ??
     (recipe.temperatureCelsius > 0 ? `${recipe.temperatureCelsius}°C` : null);
@@ -27,13 +28,13 @@ export function RecipeRow({ recipe, owned = false }: { recipe: Recipe; owned?: b
           <span className="st-recipe__meta">{meta.join(" · ")}</span>
         </span>
       </Link>
-      <Link
+      {!catalog ? <Link
         href={`/brew/${recipe.id}`}
         className="st-recipe__go"
         aria-label={`Brew ${recipe.title}`}
       >
         <Play size={18} fill="currentColor" aria-hidden />
-      </Link>
+      </Link> : null}
     </div>
   );
 }

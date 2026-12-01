@@ -15,7 +15,7 @@ export default async function EditBrewLogPage({ params }: { params: Promise<{ id
   if (!brewLog) {
     notFound();
   }
-  const recipes = await getBrewRecipeOptionsFromDb(user.id, brewLog.recipe?.id);
+  const { recipes, initialRecipe } = await getBrewRecipeOptionsFromDb(user.id, brewLog.recipe?.id);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 md:px-6">
@@ -24,6 +24,7 @@ export default async function EditBrewLogPage({ params }: { params: Promise<{ id
         <CardTitle>Actual brew</CardTitle>
         <BrewLogForm
           recipes={recipes}
+          initialRecipe={initialRecipe}
           coffees={coffees.map(({ id, name, roaster }) => ({ id, name, roaster }))}
           brewLog={brewLog}
           submitLabel="Update Brew Log"

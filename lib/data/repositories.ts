@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -65,6 +66,7 @@ import type {
   Notification,
   Recipe,
   RecipeStep,
+  RecipeServingStyle,
   RatioStyle,
   RoastLevel,
   SocialTargetType,
@@ -163,15 +165,31 @@ export async function getRecipesFromDb(filters?: {
   id?: string;
   query?: string;
   method?: BrewMethod;
+  servingStyle?: RecipeServingStyle;
   visibility?: Visibility | "all";
   ownerId?: string;
   includeDemoData?: boolean;
+  personalOnly?: boolean;
+  catalogOnly?: boolean;
+  discoverFor?: string;
+  ids?: string[];
+  savedBy?: string;
+  readableBy?: string;
 }): Promise<Recipe[]> {
   return withSeedFallback(
     async () => {
       const where = and(
         filters?.id ? eq(recipesTable.id, filters.id) : undefined,
+        filters?.personalOnly ? sql`not (${sharedCatalogRecipe})` : undefined,
+        filters?.catalogOnly ? sharedCatalogRecipe : undefined,
+        filters?.ids ? inArray(recipesTable.id, filters.ids) : undefined,
+        filters?.savedBy ? or(sharedCatalogRecipe, readableRecipe(filters.savedBy)) : undefined,
+        filters?.readableBy ? readableRecipe(filters.readableBy) : undefined,
+        filters?.discoverFor
+          ? or(eq(recipesTable.visibility, "public"), followedRecipe(filters.discoverFor))
+          : undefined,
         filters?.method ? eq(recipesTable.method, filters.method) : undefined,
+        filters?.servingStyle ? eq(recipesTable.servingStyle, filters.servingStyle) : undefined,
         filters?.visibility && filters.visibility !== "all"
           ? eq(recipesTable.visibility, filters.visibility)
           : undefined,
@@ -227,9 +245,13 @@ export async function getRecipesFromDb(filters?: {
   );
 }
 
-export async function getRecipeByIdFromDb(id: string): Promise<Recipe | null> {
+export async function getRecipeByIdFromDb(id: string, readableBy?: string): Promise<Recipe | null> {
   if (!id) return null;
-  const recipes = await getRecipesFromDb({ id });
+  const recipes = await getRecipesFromDb({
+    id,
+    readableBy,
+    includeDemoData: readableBy ? false : undefined
+  });
   return recipes.find((recipe) => recipe.id === id) ?? null;
 }
 
@@ -240,66 +262,242 @@ export async function getOwnedRecipeByIdFromDb(id: string): Promise<Recipe | nul
   return recipes.find((recipe) => recipe.id === id) ?? null;
 }
 
-export async function getBrewRecipeOptionsFromDb(
-  viewerId: string,
-  selectedId?: string
-): Promise<BrewRecipeOption[]> {
-  const fallback = () =>
+const sharedCatalogRecipe = sql`${recipesTable.id} like 'atlas:%' and ${recipesTable.sourceRecipe} is not null`;
+
+const brewRecipeColumns = {
+  id: recipesTable.id,
+  title: recipesTable.title,
+  subtitle: recipesTable.subtitle,
+  method: recipesTable.method,
+  servingStyle: recipesTable.servingStyle,
+  doseGrams: recipesTable.doseGrams,
+  waterGrams: recipesTable.waterGrams,
+  temperatureCelsius: recipesTable.temperatureCelsius,
+  totalTimeSeconds: recipesTable.totalTimeSeconds,
+  grindSetting: recipesTable.grindSetting,
+  authorName: sql<string>`coalesce(${recipesTable.sourceRecipe} ->> 'author', ${profiles.displayName})`,
+  coffeeId: recipesTable.coffeeId
+};
+
+export async function getBrewRecipeOptionsFromDb(viewerId: string, selectedId?: string) {
+  const personal = and(eq(recipesTable.ownerId, viewerId), sql`not (${sharedCatalogRecipe})`);
+  const rows = await withSeedFallback(
+    () =>
+      db
+        .select({ ...brewRecipeColumns, personal: sql<boolean>`(${personal})` })
+        .from(recipesTable)
+        .innerJoin(profiles, eq(recipesTable.ownerId, profiles.userId))
+        .where(
+          or(
+            personal,
+            selectedId ? and(eq(recipesTable.id, selectedId), readableRecipe(viewerId)) : undefined
+          )
+        )
+        .orderBy(desc(recipesTable.updatedAt)),
     seedRecipes
-      .filter((recipe) =>
-        canReadVisibility(recipe.visibility, { ownerId: recipe.author.id, viewer: { id: viewerId } }) &&
-        (recipe.visibility !== "unlisted" || recipe.author.id === viewerId || recipe.id === selectedId)
+      .filter(
+        (recipe) =>
+          recipe.author.id === viewerId ||
+          (recipe.id === selectedId &&
+            canReadVisibility(recipe.visibility, {
+              ownerId: recipe.author.id,
+              viewer: { id: viewerId }
+            }))
       )
       .map((recipe) => ({
         id: recipe.id,
         title: recipe.title,
         subtitle: recipe.subtitle,
         method: recipe.method,
+        servingStyle: recipe.servingStyle ?? null,
         doseGrams: recipe.doseGrams,
         waterGrams: recipe.waterGrams,
         temperatureCelsius: recipe.temperatureCelsius,
         totalTimeSeconds: recipe.totalTimeSeconds,
         grindSetting: recipe.grindSetting,
         authorName: recipe.author.displayName,
-        coffeeId: recipe.coffee?.id ?? null
-      }));
+        coffeeId: recipe.coffee?.id ?? null,
+        personal: recipe.author.id === viewerId
+      }))
+  );
+  const recipes: BrewRecipeOption[] = rows.filter((row) => row.personal);
+  return { recipes, initialRecipe: rows.find((row) => row.id === selectedId) };
+}
 
+function followedRecipe(viewerId: string) {
+  return and(
+    eq(recipesTable.visibility, "followers"),
+    or(
+      eq(recipesTable.ownerId, viewerId),
+      sql`exists (
+        select 1 from ${follows}
+        where ${follows.followerId} = ${viewerId} and ${follows.followingId} = ${recipesTable.ownerId}
+      )`
+    )
+  );
+}
+
+function readableRecipe(viewerId: string) {
+  return or(
+    eq(recipesTable.ownerId, viewerId),
+    inArray(recipesTable.visibility, ["public", "unlisted"]),
+    followedRecipe(viewerId)
+  );
+}
+
+export async function getCatalogRecipesFromDb(filters: {
+  query?: string;
+  servingStyle?: RecipeServingStyle;
+}) {
+  const sourceId = sql<string>`${recipesTable.sourceRecipe} ->> 'id'`;
+  const pattern = `%${filters.query ?? ""}%`;
+  const entries = await db
+    .selectDistinctOn([sourceId], {
+      id: recipesTable.id,
+      title: recipesTable.title,
+      subtitle: recipesTable.subtitle,
+      method: recipesTable.method,
+      servingStyle: recipesTable.servingStyle,
+      doseGrams: recipesTable.doseGrams,
+      waterGrams: recipesTable.waterGrams
+    })
+    .from(recipesTable)
+    .where(
+      and(
+        sharedCatalogRecipe,
+        filters.servingStyle ? eq(recipesTable.servingStyle, filters.servingStyle) : undefined,
+        filters.query
+          ? or(ilike(recipesTable.title, pattern), ilike(recipesTable.subtitle, pattern))
+          : undefined
+      )
+    )
+    .orderBy(sourceId, recipesTable.createdAt, recipesTable.id);
+  return entries.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export async function getCatalogRecipeFromDb(id: string) {
+  const [recipe] = await getRecipesFromDb({ id, catalogOnly: true, includeDemoData: false });
+  return recipe ?? null;
+}
+
+export async function copyCatalogRecipeInDb(sourceId: string) {
+  const viewerId = await ensureCurrentIdentity();
+  return db.transaction(async (tx) => {
+    const source = await tx.query.recipes.findFirst({
+      where: and(eq(recipesTable.id, sourceId), sharedCatalogRecipe)
+    });
+    if (!source?.sourceRecipe) throw new Error("Recipe is no longer in the shared catalog");
+
+    const id = createHash("sha256")
+      .update(JSON.stringify([viewerId, "catalog", source.sourceRecipe.id]))
+      .digest("hex")
+      .slice(0, 32);
+    const [inserted] = await tx
+      .insert(recipesTable)
+      .values({
+        id,
+        ownerId: viewerId,
+        parentRecipeId: source.id,
+        title: source.title,
+        subtitle: source.subtitle,
+        description: source.description,
+        slug: `${slugify(source.title)}-${id.slice(0, 8)}`,
+        method: source.method,
+        servingStyle: source.servingStyle,
+        visibility: "private",
+        coverUrl: source.coverUrl,
+        sourceRecipe: source.sourceRecipe,
+        doseGrams: source.doseGrams,
+        waterGrams: source.waterGrams,
+        ratio: source.ratio,
+        temperatureCelsius: source.temperatureCelsius,
+        grindLabel: source.grindLabel,
+        grindSetting: source.grindSetting,
+        totalTimeSeconds: source.totalTimeSeconds,
+        difficulty: source.difficulty,
+        flavorNotes: source.flavorNotes,
+        tasteProfile: source.tasteProfile
+      })
+      .onConflictDoNothing()
+      .returning({ id: recipesTable.id });
+
+    if (inserted) {
+      const steps = await tx.query.recipeSteps.findMany({
+        where: eq(recipeSteps.recipeId, source.id)
+      });
+      if (steps.length) {
+        await tx.insert(recipeSteps).values(
+          steps.map((step) => ({
+            ...step,
+            id: crypto.randomUUID(),
+            recipeId: id
+          }))
+        );
+      }
+    }
+    return id;
+  });
+}
+
+export async function setOwnRecipeVisibilityInDb(id: string, visibility: Visibility) {
+  const viewerId = await ensureCurrentIdentity();
+  const [updated] = await db
+    .update(recipesTable)
+    .set({ visibility, updatedAt: new Date() })
+    .where(
+      and(
+        eq(recipesTable.id, id),
+        eq(recipesTable.ownerId, viewerId),
+        sql`not (${sharedCatalogRecipe})`
+      )
+    )
+    .returning({ id: recipesTable.id, slug: recipesTable.slug });
+  if (!updated) throw new Error("Recipe not found");
+  return updated;
+}
+
+export async function getFavoriteRecipeIdsFromDb(viewerId: string) {
   const rows = await withSeedFallback(
     () =>
       db
-        .select({
-          id: recipesTable.id,
-          title: recipesTable.title,
-          subtitle: recipesTable.subtitle,
-          method: recipesTable.method,
-          doseGrams: recipesTable.doseGrams,
-          waterGrams: recipesTable.waterGrams,
-          temperatureCelsius: recipesTable.temperatureCelsius,
-          totalTimeSeconds: recipesTable.totalTimeSeconds,
-          grindSetting: recipesTable.grindSetting,
-          authorName: profiles.displayName,
-          coffeeId: recipesTable.coffeeId
-        })
-        .from(recipesTable)
-        .innerJoin(profiles, eq(recipesTable.ownerId, profiles.userId))
-        .leftJoin(
-          follows,
-          and(eq(follows.followingId, recipesTable.ownerId), eq(follows.followerId, viewerId))
-        )
-        .where(
-          or(
-            eq(recipesTable.ownerId, viewerId),
-            eq(recipesTable.visibility, "public"),
-            and(eq(recipesTable.visibility, "followers"), eq(follows.followerId, viewerId)),
-            selectedId
-              ? and(eq(recipesTable.visibility, "unlisted"), eq(recipesTable.id, selectedId))
-              : undefined
-          )
-        )
-        .orderBy(desc(eq(recipesTable.ownerId, viewerId)), desc(recipesTable.updatedAt)),
+        .select({ id: saves.targetId })
+        .from(saves)
+        .where(and(eq(saves.userId, viewerId), eq(saves.targetType, "recipe"))),
     []
   );
-  return rows.length || !shouldUseDemoData() ? rows : fallback();
+  return rows.map(({ id }) => id);
+}
+
+export async function setRecipeFavoriteInDb(id: string, favorite: boolean) {
+  const viewerId = await ensureCurrentIdentity();
+  await db.transaction(async (tx) => {
+    if (!favorite) {
+      const [removed] = await tx
+        .delete(saves)
+        .where(
+          and(eq(saves.userId, viewerId), eq(saves.targetType, "recipe"), eq(saves.targetId, id))
+        )
+        .returning({ id: saves.id });
+      if (removed) await refreshRecipeStatsInDb(id, tx);
+      return;
+    }
+    const [recipe] = await tx
+      .select({ id: recipesTable.id })
+      .from(recipesTable)
+      .where(and(eq(recipesTable.id, id), or(sharedCatalogRecipe, readableRecipe(viewerId))));
+    if (!recipe) throw new Error("Recipe not found");
+    const [inserted] = await tx
+      .insert(saves)
+      .values({
+        id: crypto.randomUUID(),
+        userId: viewerId,
+        targetType: "recipe",
+        targetId: id
+      })
+      .onConflictDoNothing()
+      .returning({ id: saves.id });
+    if (inserted) await refreshRecipeStatsInDb(id, tx);
+  });
 }
 
 export async function getPublicRecipeFromDb(handle: string, slug: string): Promise<Recipe | null> {
@@ -351,21 +549,9 @@ export async function getPublicRecipeFromDb(handle: string, slug: string): Promi
 }
 
 export async function getSavedRecipesFromDb(): Promise<Recipe[]> {
-  return withSeedFallback(async () => {
-    const viewerId = await ensureCurrentIdentity();
-    const rows = await db
-      .select({ targetId: saves.targetId })
-      .from(saves)
-      .where(and(eq(saves.userId, viewerId), eq(saves.targetType, "recipe")));
-
-    if (rows.length === 0) {
-      return [];
-    }
-
-    const savedIds = new Set(rows.map((row) => row.targetId));
-    const recipes = await getRecipesFromDb();
-    return recipes.filter((recipe) => savedIds.has(recipe.id));
-  }, []);
+  const viewerId = await ensureCurrentIdentity();
+  const ids = await getFavoriteRecipeIdsFromDb(viewerId);
+  return ids.length ? getRecipesFromDb({ ids, savedBy: viewerId, includeDemoData: false }) : [];
 }
 
 export async function getProfilesFromDb(): Promise<UserProfile[]> {
@@ -1041,6 +1227,7 @@ export async function createRecipeInDb(input: {
   coverUrl?: string;
   coverAssetId?: string;
   method: BrewMethod;
+  servingStyle?: RecipeServingStyle;
   visibility: Visibility;
   doseGrams: number;
   waterGrams: number;
@@ -1075,6 +1262,7 @@ export async function createRecipeInDb(input: {
     subtitle: input.subtitle ?? "",
     description: input.description ?? "",
     method: input.method,
+    servingStyle: input.servingStyle,
     visibility: input.visibility,
     commentPolicy: viewerProfile?.defaultCommentPolicy ?? "public",
     coverAssetId: input.coverAssetId || null,
@@ -1124,6 +1312,7 @@ export async function updateRecipeInDb(input: {
   coverUrl?: string;
   coverAssetId?: string;
   method: BrewMethod;
+  servingStyle?: RecipeServingStyle;
   visibility: Visibility;
   doseGrams: number;
   waterGrams: number;
@@ -1150,6 +1339,7 @@ export async function updateRecipeInDb(input: {
       subtitle: input.subtitle ?? "",
       description: input.description ?? "",
       method: input.method,
+      servingStyle: input.servingStyle ?? null,
       visibility: input.visibility,
       coverAssetId: input.coverAssetId || null,
       coverUrl: input.coverUrl || seedRecipes[0].coverUrl,
@@ -1162,7 +1352,13 @@ export async function updateRecipeInDb(input: {
       totalTimeSeconds,
       updatedAt: new Date()
     })
-    .where(and(eq(recipesTable.id, input.id), eq(recipesTable.ownerId, viewerId)))
+    .where(
+      and(
+        eq(recipesTable.id, input.id),
+        eq(recipesTable.ownerId, viewerId),
+        sql`not (${sharedCatalogRecipe})`
+      )
+    )
     .returning({ id: recipesTable.id, slug: recipesTable.slug });
 
   if (!updated) {
@@ -1194,7 +1390,13 @@ export async function updateRecipeInDb(input: {
 export async function createRecipeRemixInDb(recipeId: string) {
   const viewerId = await ensureCurrentIdentity();
   const source = await db.query.recipes.findFirst({
-    where: eq(recipesTable.id, recipeId)
+    where: and(
+      eq(recipesTable.id, recipeId),
+      or(
+        eq(recipesTable.ownerId, viewerId),
+        inArray(recipesTable.visibility, ["public", "unlisted"])
+      )
+    )
   });
 
   if (!source) {
@@ -1223,6 +1425,7 @@ export async function createRecipeRemixInDb(recipeId: string) {
     subtitle: source.subtitle,
     description: source.description,
     method: source.method,
+    servingStyle: source.servingStyle,
     visibility: "private",
     remixPolicy: source.remixPolicy,
     commentPolicy: source.commentPolicy,
@@ -1297,7 +1500,13 @@ export async function deleteRecipeInDb(id: string) {
   const viewerId = await ensureCurrentIdentity();
   await db
     .delete(recipesTable)
-    .where(and(eq(recipesTable.id, id), eq(recipesTable.ownerId, viewerId)));
+    .where(
+      and(
+        eq(recipesTable.id, id),
+        eq(recipesTable.ownerId, viewerId),
+        sql`not (${sharedCatalogRecipe})`
+      )
+    );
 }
 
 export async function createBrewLogInDb(input: {
@@ -1317,11 +1526,12 @@ export async function createBrewLogInDb(input: {
 }) {
   const viewerId = await ensureCurrentIdentity();
   const [recipe, coffee] = await Promise.all([
-    input.recipeId ? getRecipeByIdFromDb(input.recipeId) : null,
+    input.recipeId ? getRecipeByIdFromDb(input.recipeId, viewerId) : null,
     input.coffeeId ? getCoffeeByIdFromDb(input.coffeeId) : null
   ]);
   const id = crypto.randomUUID();
 
+  if (input.recipeId && !recipe) throw new Error("Recipe is unavailable");
   if (!coffee) {
     throw new Error("Choose coffee before saving a brew log");
   }
@@ -1384,9 +1594,10 @@ export async function updateBrewLogInDb(input: {
   visibility: Visibility;
 }) {
   const viewerId = await ensureCurrentIdentity();
-  const recipe = input.recipeId ? await getRecipeByIdFromDb(input.recipeId) : null;
+  const recipe = input.recipeId ? await getRecipeByIdFromDb(input.recipeId, viewerId) : null;
   const coffee = input.coffeeId ? await getCoffeeByIdFromDb(input.coffeeId) : null;
 
+  if (input.recipeId && !recipe) throw new Error("Recipe is unavailable");
   if (!coffee) {
     throw new Error("Choose coffee before saving a brew log");
   }
@@ -1404,7 +1615,9 @@ export async function updateBrewLogInDb(input: {
       .set({
         recipeId: input.recipeId ?? null,
         coffeeId: coffee.id,
-        title: recipe ? `Brewed ${recipe.title}` : `${input.method} with ${coffee?.name ?? "coffee"}`,
+        title: recipe
+          ? `Brewed ${recipe.title}`
+          : `${input.method} with ${coffee?.name ?? "coffee"}`,
         method: input.method,
         doseGrams: input.doseGrams,
         waterGrams: input.waterGrams,
@@ -3416,6 +3629,7 @@ function mapRecipe(
   return {
     id: row.id,
     sourceRecipe: row.sourceRecipe ?? undefined,
+    servingStyle: row.servingStyle ?? undefined,
     parentRecipeId: row.parentRecipeId ?? undefined,
     slug: row.slug,
     title: row.title,

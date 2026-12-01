@@ -48,6 +48,7 @@ import type {
   GearItem,
   GrinderCatalogStatus,
   Recipe,
+  RecipeServingStyle,
   SocialTargetType,
   UserProfile,
   Visibility
@@ -70,7 +71,7 @@ export async function getDashboardData() {
   noStore();
   const user = await getCurrentUser();
   const [recipes, brewLogs, gear, coffees, savedRecipes] = await Promise.all([
-    getRecipesFromDb({ ownerId: user.id }),
+    getRecipesFromDb({ ownerId: user.id, personalOnly: true }),
     getBrewLogsFromDb({ ownerId: user.id }),
     getGearFromDb({ ownerId: user.id }),
     getCoffeesFromDb({ ownerId: user.id }),
@@ -129,12 +130,12 @@ export async function searchRecipes(filters: {
   prioritizeCompatible?: boolean;
 }) {
   noStore();
-  const recipes = await getRecipesFromDb(filters);
+  const viewer = await getCurrentUser();
+  const recipes = await getRecipesFromDb({ ...filters, discoverFor: viewer.id, includeDemoData: false });
   if (!filters.compatible && !filters.prioritizeCompatible) {
     return recipes;
   }
 
-  const viewer = await getCurrentUser();
   const gear = await getGearFromDb({ ownerId: viewer.id });
   return filters.compatible
     ? filterRecipesForSetup(recipes, viewer, gear)
@@ -145,6 +146,7 @@ export async function getMyRecipes(filters?: {
   query?: string;
   method?: BrewMethod | "all";
   visibility?: Visibility | "all";
+  servingStyle?: RecipeServingStyle;
   dripperId?: string;
   grinderId?: string;
   filterId?: string;
@@ -157,7 +159,9 @@ export async function getMyRecipes(filters?: {
     query: filters?.query,
     method: filters?.method && filters.method !== "all" ? filters.method : undefined,
     visibility: filters?.visibility,
-    ownerId: viewer.id
+    servingStyle: filters?.servingStyle,
+    ownerId: viewer.id,
+    personalOnly: true
   });
 
   return filterRecipeList(recipes, filters, viewer);
@@ -167,6 +171,7 @@ export async function getSavedRecipes(filters?: {
   query?: string;
   method?: BrewMethod | "all";
   visibility?: Visibility | "all";
+  servingStyle?: RecipeServingStyle;
   dripperId?: string;
   grinderId?: string;
   filterId?: string;
@@ -188,7 +193,8 @@ export async function getSavedRecipes(filters?: {
       filters?.visibility && filters.visibility !== "all"
         ? recipe.visibility === filters.visibility
         : true;
-    return queryMatches && methodMatches && visibilityMatches;
+    return queryMatches && methodMatches && visibilityMatches &&
+      (!filters?.servingStyle || recipe.servingStyle === filters.servingStyle);
   });
 
   return filterRecipeList(filtered, filters, viewer);

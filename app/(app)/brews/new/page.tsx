@@ -15,7 +15,7 @@ export default async function NewBrewLogPage({
       typeof params[key] === "string" ? params[key] : undefined
     ])
   );
-  const recipes = await getBrewRecipeOptionsFromDb(user.id, recipeId);
+  const { recipes, initialRecipe } = await getBrewRecipeOptionsFromDb(user.id, recipeId);
   const actualSettings = Object.values(settings).some((value) => value !== undefined)
     ? settings
     : undefined;
@@ -27,6 +27,7 @@ export default async function NewBrewLogPage({
         <BrewLogForm
           key={JSON.stringify({ recipeId, actualSettings })}
           recipes={recipes}
+          initialRecipe={initialRecipe}
           coffees={coffees.map(({ id, name, roaster }) => ({ id, name, roaster }))}
           defaultRecipeId={recipeId}
           defaultVisibility={user.defaultVisibility}

@@ -13,7 +13,7 @@ const sourceSchema = z
             title: z.string(),
             author: z.string(),
             brewer: z.string(),
-            type: z.string(),
+            type: z.enum(["hot", "iced"]),
             coffeeG: z.number().positive(),
             brewWaterG: z.number().positive(),
             temperature: z.string(),
@@ -146,6 +146,7 @@ async function main() {
           temperature_celsius: exactTemperature ? Number(exactTemperature[1]) : 0,
           grind_label: recipe.grind,
           total_time_seconds: exactTime ? Number(exactTime[1]) * 60 + Number(exactTime[2]) : 0,
+          serving_style: recipe.type,
           source_recipe: tx.json(JSON.parse(JSON.stringify(recipe))),
           updated_at: new Date()
         };

@@ -88,6 +88,14 @@ export function RecipeForm({
               )}
             </Select>
           </div>
+          <div className="col-span-2">
+            <Label htmlFor="servingStyle">Serve</Label>
+            <Select id="servingStyle" name="servingStyle" defaultValue={recipe?.servingStyle ?? ""}>
+              <option value="">Unspecified</option>
+              <option value="hot">Hot</option>
+              <option value="iced">Cold / iced</option>
+            </Select>
+          </div>
           <div>
             <Label htmlFor="doseGrams">Dose (g)</Label>
             <Input
@@ -148,7 +156,7 @@ export function RecipeForm({
         <RecipeStepEditor steps={recipe?.steps} />
         <div className="mt-5 flex gap-3">
           <Button type="submit">{submitLabel}</Button>
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" name="publish" value="1">
             Publish
           </Button>
         </div>

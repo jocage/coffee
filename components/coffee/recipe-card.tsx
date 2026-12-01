@@ -18,7 +18,9 @@ export function RecipeCard({
   return (
     <Card className="recipe-card overflow-hidden !p-0">
       <Link
-        href={owned ? `/recipes/${recipe.id}` : `/r/${recipe.author.handle}/${recipe.slug}`}
+        href={recipe.sourceRecipe && recipe.id.startsWith("atlas:")
+          ? `/recipes/catalog/${encodeURIComponent(recipe.id)}`
+          : owned ? `/recipes/${recipe.id}` : `/r/${recipe.author.handle}/${recipe.slug}`}
         className="focus-ring block h-full"
       >
         <div className={compact ? "grid grid-cols-[96px_minmax(0,1fr)]" : ""}>

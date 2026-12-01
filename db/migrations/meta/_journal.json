@@ -99,6 +99,13 @@
       "when": 1792627200000,
       "tag": "0013_atlas_recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796155200000,
+      "tag": "0014_recipe_serving_style",
+      "breakpoints": true
     }
   ]
 }

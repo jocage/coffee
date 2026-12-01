@@ -27,6 +27,7 @@ export const brewMethodEnum = pgEnum("brew_method", [
   "OREA",
   "Timemore"
 ]);
+export const recipeServingStyleEnum = pgEnum("recipe_serving_style", ["hot", "iced"]);
 export const remixPolicyEnum = pgEnum("remix_policy", ["none", "with_credit", "ask_permission"]);
 export const commentPolicyEnum = pgEnum("comment_policy", ["disabled", "followers", "public"]);
 
@@ -39,6 +40,7 @@ export const recipes = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     coffeeId: text("coffee_id").references(() => coffeeBeans.id, { onDelete: "set null" }),
     sourceRecipe: jsonb("source_recipe").$type<AtlasRecipe>(),
+    servingStyle: recipeServingStyleEnum("serving_style"),
     parentRecipeId: text("parent_recipe_id"),
     slug: text("slug").notNull(),
     title: text("title").notNull(),

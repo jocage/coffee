@@ -4,12 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   recipeInputSchema,
+  recipeServingStyleSchema,
+  visibilitySchema,
   remixRecipeInputSchema,
   validateStepWater
 } from "@/lib/validators/recipes";
 import { formDataToObject } from "@/lib/server-actions/result";
 import {
   createRecipeInDb,
+  copyCatalogRecipeInDb,
+  setOwnRecipeVisibilityInDb,
+  setRecipeFavoriteInDb,
   createRecipeRemixInDb,
   deleteRecipeInDb,
   updateRecipeInDb
@@ -34,6 +39,7 @@ export async function saveRecipeAction(formData: FormData): Promise<void> {
   const raw = formDataToObject(formData);
   const parsed = recipeInputSchema.safeParse({
     ...raw,
+    visibility: raw.publish === "1" ? "public" : raw.visibility,
     steps: recipeStepsFromFormData(formData, Number(raw.waterGrams ?? 0))
   });
 
@@ -57,6 +63,7 @@ export async function updateRecipeAction(formData: FormData): Promise<void> {
   const id = String(raw.id ?? "");
   const parsed = recipeInputSchema.safeParse({
     ...raw,
+    visibility: raw.publish === "1" ? "public" : raw.visibility,
     steps: recipeStepsFromFormData(formData, Number(raw.waterGrams ?? 0))
   });
 
@@ -155,6 +162,45 @@ export async function remixRecipeAction(formData: FormData): Promise<void> {
   redirect(`/recipes/${remix.id}/edit`);
 }
 
+export async function copyCatalogRecipeAction(formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) throw new Error("Recipe not found");
+  const copyId = await copyCatalogRecipeInDb(id);
+  revalidatePath("/recipes");
+  revalidatePath("/brews/new");
+  revalidatePath("/home");
+  redirect(`/recipes/${copyId}`);
+}
+
+export async function setRecipeVisibilityAction(
+  id: string,
+  _previous: Visibility | null,
+  formData: FormData
+): Promise<Visibility> {
+  const visibility = visibilitySchema.parse(formData.get("visibility"));
+  await setOwnRecipeVisibilityInDb(id, visibility);
+  return visibility;
+}
+
+export async function setRecipeFavoriteAction(returnTo: string, formData: FormData) {
+  const id = String(formData.get("id") ?? "");
+  if (!id) throw new Error("Recipe not found");
+  const favorite = formData.get("favorite") === "1";
+  await setRecipeFavoriteInDb(id, favorite);
+  revalidatePath("/recipes");
+  revalidatePath("/recipes/catalog");
+  revalidatePath("/recipes/catalog/[id]", "page");
+  revalidatePath(`/recipes/${id}`);
+  revalidatePath("/home");
+  const base = "https://local.invalid";
+  const destination = new URL(returnTo, base);
+  if (destination.origin === base && /^\/recipes(?:\/[^/]+){0,2}$/.test(destination.pathname)) {
+    destination.searchParams.set("favorite", `${favorite ? "added" : "removed"}:${id}`);
+    redirect(destination.pathname + destination.search);
+  }
+  redirect("/recipes?view=saved");
+}
+
 function selectedImportGearItemIds(formData: FormData) {
   return Array.from(
     new Set(
@@ -212,6 +258,7 @@ function normalizeImportedRecipe(value: unknown, index: number) {
     coverUrl: stringValue(recipe, "coverUrl", "imageUrl") ?? "",
     coverAssetId: stringValue(recipe, "coverAssetId") ?? "",
     method: enumValue(recipe, brewMethods, "method", "brewMethod") ?? "V60",
+    servingStyle: enumValue(recipe, [...recipeServingStyleSchema.options], "servingStyle", "type"),
     visibility: enumValue(recipe, visibilities, "visibility") ?? "private",
     doseGrams: numberValue(recipe, "doseGrams", "dose") ?? 15,
     waterGrams,

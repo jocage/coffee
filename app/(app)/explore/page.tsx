@@ -27,9 +27,7 @@ const methods: Array<BrewMethod | "all"> = [
 const visibilities: Array<Visibility | "all"> = [
   "all",
   "public",
-  "followers",
-  "unlisted",
-  "private"
+  "followers"
 ];
 
 export default async function ExplorePage({

@@ -34,6 +34,7 @@ type ActualSettings = {
 
 export function BrewLogForm({
   recipes,
+  initialRecipe,
   coffees,
   defaultRecipeId,
   defaultVisibility = "private",
@@ -42,6 +43,7 @@ export function BrewLogForm({
   submitLabel = "Save to journal"
 }: {
   recipes: BrewRecipeOption[];
+  initialRecipe?: BrewRecipeOption;
   coffees: Pick<CoffeeBean, "id" | "name" | "roaster">[];
   defaultRecipeId?: string;
   defaultVisibility?: Visibility;
@@ -50,7 +52,6 @@ export function BrewLogForm({
   submitLabel?: string;
 }) {
   const initialRecipeId = brewLog?.recipe?.id ?? defaultRecipeId;
-  const initialRecipe = recipes.find((recipe) => recipe.id === initialRecipeId);
   const initialCoffeeId = brewLog?.coffee.id ?? initialRecipe?.coffeeId;
   const [selectedRecipe, setSelectedRecipe] = useState(initialRecipe);
   const [coffeeId, setCoffeeId] = useState(
@@ -175,12 +176,14 @@ function BrewRecipePicker({
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [method, setMethod] = useState("");
+  const [servingStyle, setServingStyle] = useState("");
   const [visibleCount, setVisibleCount] = useState(pageSize);
 
   const terms = searchText(query).trim().split(/\s+/).filter(Boolean);
   const matching = picking
     ? recipes.filter((recipe) => {
         if (method && recipe.method !== method) return false;
+        if (servingStyle && recipe.servingStyle !== servingStyle) return false;
         const text = searchText(
           [recipe.title, recipe.subtitle, recipe.method, recipe.authorName].join(" ")
         );
@@ -193,6 +196,7 @@ function BrewRecipePicker({
     setPicking(false);
     setQuery("");
     setMethod("");
+    setServingStyle("");
     setVisibleCount(pageSize);
     requestAnimationFrame(() => {
       document.getElementById(recipe ? "change-brew-recipe" : "coffeeId")?.focus();
@@ -202,7 +206,7 @@ function BrewRecipePicker({
   return (
     <section className="grid gap-3" aria-labelledby="brew-recipe-heading">
       <h2 id="brew-recipe-heading" className="text-sm font-semibold">
-        Recipe <span className="font-normal text-[var(--text-muted)]">· optional</span>
+        My recipes <span className="font-normal text-[var(--text-muted)]">· optional</span>
       </h2>
       {selectedRecipe ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -235,15 +239,19 @@ function BrewRecipePicker({
           This recipe is unavailable. You can still log a brew without it.
         </p>
       ) : null}
-      {recipes.length === 0 ? (
+      {recipes.length === 0 && !selectedRecipe ? (
         <p className="text-sm text-[var(--text-muted)]">
-          No recipes available. You can log a brew without one.
+          Your list is empty.{" "}
+          <Link className="st-link" href="/recipes/catalog">
+            Browse the shared catalog
+          </Link>{" "}
+          or log a brew without a recipe.
         </p>
       ) : null}
       {recipes.length > 0 && (!selectedRecipe || picking) ? (
         <div className="grid gap-2">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <div className="relative">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">
+            <div className="relative col-span-2 sm:col-span-1">
               <Search
                 size={17}
                 aria-hidden
@@ -253,7 +261,7 @@ function BrewRecipePicker({
                 id="brew-recipe-search"
                 type="search"
                 aria-label="Search recipes"
-                placeholder="Search by name, brewer or author"
+                placeholder="Search my recipes"
                 className="pl-9 max-sm:text-base"
                 value={query}
                 onFocus={() => setPicking(true)}
@@ -286,13 +294,27 @@ function BrewRecipePicker({
                   </option>
                 ))}
             </Select>
+            <Select
+              aria-label="Filter recipes by serving style"
+              className={picking ? undefined : "max-sm:col-span-2"}
+              value={servingStyle}
+              onChange={(event) => {
+                setServingStyle(event.target.value);
+                setPicking(true);
+                setVisibleCount(pageSize);
+              }}
+            >
+              <option value="">Hot &amp; cold</option>
+              <option value="hot">Hot</option>
+              <option value="iced">Cold / iced</option>
+            </Select>
           </div>
           {picking ? (
             <div className="grid gap-1">
               <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <p role="status" className="text-sm text-[var(--text-muted)]">
                   {matching.length === 0
-                    ? "No recipes match. Try another name or method."
+                    ? "No recipes match these filters."
                     : `${matching.length} ${matching.length === 1 ? "recipe" : "recipes"}`}
                 </p>
                 <Button type="button" variant="ghost" onClick={() => chooseRecipe()}>

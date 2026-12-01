@@ -9,6 +9,7 @@ export async function GET() {
       subtitle: recipe.subtitle,
       description: recipe.description,
       method: recipe.method,
+      servingStyle: recipe.servingStyle,
       visibility: recipe.visibility,
       doseGrams: recipe.doseGrams,
       waterGrams: recipe.waterGrams,

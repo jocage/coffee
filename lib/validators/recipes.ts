@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const visibilitySchema = z.enum(["private", "unlisted", "followers", "public"]);
+export const recipeServingStyleSchema = z.enum(["hot", "iced"]);
 export const brewMethodSchema = z.enum([
   "V60",
   "Origami",
@@ -29,6 +30,10 @@ export const recipeInputSchema = z.object({
   coverUrl: z.string().trim().optional(),
   coverAssetId: z.string().trim().optional(),
   method: brewMethodSchema,
+  servingStyle: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    recipeServingStyleSchema.optional()
+  ),
   visibility: visibilitySchema,
   doseGrams: z.coerce.number().positive(),
   waterGrams: z.coerce.number().positive(),
