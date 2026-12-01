@@ -1,6 +1,7 @@
 import { RecipeHero } from "@/components/coffee/recipe-hero";
 import { StepTable } from "@/components/coffee/step-table";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { LiveBrewMode } from "@/components/brews/live-brew-mode";
 import { getCoffees, getCurrentUser, getRecipeById } from "@/lib/data/queries";
 
@@ -30,6 +31,12 @@ export default async function BrewModePage({ params }: { params: Promise<{ recip
         </p>
         <RecipeHero recipe={recipe} hideAction />
         <StepTable steps={recipe.steps} />
+        <Link
+          className="st-btn st-btn--primary"
+          href={`/brews/new?${new URLSearchParams({ recipeId: recipe.id })}`}
+        >
+          Log this brew
+        </Link>
       </div>
     );
   }

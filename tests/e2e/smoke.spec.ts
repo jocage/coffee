@@ -116,7 +116,21 @@ test("brew log form persists a new brew", async ({ page }) => {
   const grind = `PW espresso ${Date.now()}`;
 
   await page.goto("/brews/new");
-  await page.getByLabel("Recipe", { exact: true }).selectOption("");
+  const search = page.getByRole("searchbox", { name: "Search recipes" });
+  await search.fill("morning");
+  await page.getByLabel("Filter recipes by method").selectOption("V60");
+  await page.getByRole("button", { name: /Morning Clarity/ }).click();
+  await expect(page.getByRole("link", { name: "Brew with this recipe" })).toHaveAttribute(
+    "href",
+    "/brew/recipe_morning_v60"
+  );
+  await page.getByText("Brew details", { exact: false }).click();
+  await expect(page.getByLabel("Dose (g)")).toHaveValue("20");
+  await page.getByLabel("Notes").fill("Playwright espresso brew log entry");
+  await page.getByRole("button", { name: "Change recipe" }).click();
+  await page.getByRole("button", { name: "Continue without recipe" }).click();
+  await expect(page.getByLabel("Notes")).toHaveValue("Playwright espresso brew log entry");
+  await page.getByText("Brew details", { exact: false }).click();
   await page.getByLabel("Brew method").selectOption("Espresso");
   await page.getByLabel("Dose (g)").fill("18");
   await page.getByLabel("Water in / total water (g)").fill("38");
@@ -124,7 +138,6 @@ test("brew log form persists a new brew", async ({ page }) => {
   await page.getByLabel("Brew time (s)").fill("29");
   await page.getByLabel("Pressure (bar)").fill("9");
   await page.getByLabel("Grind setting").fill(grind);
-  await page.getByLabel("Notes").fill("Playwright espresso brew log entry");
   await Promise.all([
     page.waitForURL("**/brews?saved=1"),
     page.getByRole("button", { name: "Save to journal" }).click()
@@ -167,7 +180,11 @@ test("live brew mode controls timer flow", async ({ page }) => {
     page.waitForURL("**/brews/new?recipeId=recipe_morning_v60&**"),
     page.getByRole("link", { name: "Finish & log brew" }).click()
   ]);
-  await expect(page.getByLabel("Recipe", { exact: true })).toHaveValue("recipe_morning_v60");
+  await expect(page.getByRole("heading", { name: "Log a brew" })).toBeVisible();
+  await expect(page.locator('input[name="recipeId"]')).toHaveValue("recipe_morning_v60");
+  const actual = new URL(page.url()).searchParams;
+  await expect(page.getByLabel("Dose (g)")).toHaveValue(actual.get("dose")!);
+  await expect(page.getByLabel("Water in / total water (g)")).toHaveValue(actual.get("water")!);
 });
 
 test("dripper and filter forms persist new gear", async ({ page }) => {

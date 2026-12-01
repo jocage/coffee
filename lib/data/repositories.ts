@@ -79,6 +79,7 @@ import { isAdminProfile } from "@/lib/permissions/admin";
 import { canReadVisibility } from "@/lib/permissions/visibility";
 import { calculateRatio } from "@/modules/recipes/recipe-math";
 import { calculateRecipeStats } from "@/modules/recipes/stats";
+import type { BrewRecipeOption } from "@/modules/brews/recipe-option";
 
 export const DEV_USER_ID = "dev-user";
 export const DEV_PROFILE_ID = "dev-profile";
@@ -159,6 +160,7 @@ export async function isFollowingInDb(followerId: string | undefined, followingI
 }
 
 export async function getRecipesFromDb(filters?: {
+  id?: string;
   query?: string;
   method?: BrewMethod;
   visibility?: Visibility | "all";
@@ -168,6 +170,7 @@ export async function getRecipesFromDb(filters?: {
   return withSeedFallback(
     async () => {
       const where = and(
+        filters?.id ? eq(recipesTable.id, filters.id) : undefined,
         filters?.method ? eq(recipesTable.method, filters.method) : undefined,
         filters?.visibility && filters.visibility !== "all"
           ? eq(recipesTable.visibility, filters.visibility)
@@ -201,11 +204,14 @@ export async function getRecipesFromDb(filters?: {
         !filters?.ownerId &&
         shouldUseDemoData()
       ) {
-        return seedRecipes;
+        return filters?.id ? seedRecipes.filter((recipe) => recipe.id === filters.id) : seedRecipes;
       }
 
-      const steps = await getStepsForRecipes(rows.map((row) => row.recipe.id));
-      const gearByRecipeId = await getGearForRecipeIds(rows.map((row) => row.recipe.id));
+      const recipeIds = rows.map((row) => row.recipe.id);
+      const [steps, gearByRecipeId] = await Promise.all([
+        getStepsForRecipes(recipeIds),
+        getGearForRecipeIds(recipeIds)
+      ]);
 
       return rows.map((row) =>
         mapRecipe(
@@ -222,14 +228,78 @@ export async function getRecipesFromDb(filters?: {
 }
 
 export async function getRecipeByIdFromDb(id: string): Promise<Recipe | null> {
-  const recipes = await getRecipesFromDb();
+  if (!id) return null;
+  const recipes = await getRecipesFromDb({ id });
   return recipes.find((recipe) => recipe.id === id) ?? null;
 }
 
 export async function getOwnedRecipeByIdFromDb(id: string): Promise<Recipe | null> {
+  if (!id) return null;
   const viewerId = await ensureCurrentIdentity();
-  const recipes = await getRecipesFromDb({ ownerId: viewerId });
+  const recipes = await getRecipesFromDb({ id, ownerId: viewerId });
   return recipes.find((recipe) => recipe.id === id) ?? null;
+}
+
+export async function getBrewRecipeOptionsFromDb(
+  viewerId: string,
+  selectedId?: string
+): Promise<BrewRecipeOption[]> {
+  const fallback = () =>
+    seedRecipes
+      .filter((recipe) =>
+        canReadVisibility(recipe.visibility, { ownerId: recipe.author.id, viewer: { id: viewerId } }) &&
+        (recipe.visibility !== "unlisted" || recipe.author.id === viewerId || recipe.id === selectedId)
+      )
+      .map((recipe) => ({
+        id: recipe.id,
+        title: recipe.title,
+        subtitle: recipe.subtitle,
+        method: recipe.method,
+        doseGrams: recipe.doseGrams,
+        waterGrams: recipe.waterGrams,
+        temperatureCelsius: recipe.temperatureCelsius,
+        totalTimeSeconds: recipe.totalTimeSeconds,
+        grindSetting: recipe.grindSetting,
+        authorName: recipe.author.displayName,
+        coffeeId: recipe.coffee?.id ?? null
+      }));
+
+  const rows = await withSeedFallback(
+    () =>
+      db
+        .select({
+          id: recipesTable.id,
+          title: recipesTable.title,
+          subtitle: recipesTable.subtitle,
+          method: recipesTable.method,
+          doseGrams: recipesTable.doseGrams,
+          waterGrams: recipesTable.waterGrams,
+          temperatureCelsius: recipesTable.temperatureCelsius,
+          totalTimeSeconds: recipesTable.totalTimeSeconds,
+          grindSetting: recipesTable.grindSetting,
+          authorName: profiles.displayName,
+          coffeeId: recipesTable.coffeeId
+        })
+        .from(recipesTable)
+        .innerJoin(profiles, eq(recipesTable.ownerId, profiles.userId))
+        .leftJoin(
+          follows,
+          and(eq(follows.followingId, recipesTable.ownerId), eq(follows.followerId, viewerId))
+        )
+        .where(
+          or(
+            eq(recipesTable.ownerId, viewerId),
+            eq(recipesTable.visibility, "public"),
+            and(eq(recipesTable.visibility, "followers"), eq(follows.followerId, viewerId)),
+            selectedId
+              ? and(eq(recipesTable.visibility, "unlisted"), eq(recipesTable.id, selectedId))
+              : undefined
+          )
+        )
+        .orderBy(desc(eq(recipesTable.ownerId, viewerId)), desc(recipesTable.updatedAt)),
+    []
+  );
+  return rows.length || !shouldUseDemoData() ? rows : fallback();
 }
 
 export async function getPublicRecipeFromDb(handle: string, slug: string): Promise<Recipe | null> {
@@ -1246,46 +1316,53 @@ export async function createBrewLogInDb(input: {
   visibility: Visibility;
 }) {
   const viewerId = await ensureCurrentIdentity();
-  const actor = await getNotificationActor(viewerId);
-  const recipe = input.recipeId ? await getRecipeByIdFromDb(input.recipeId) : null;
-  const coffee = input.coffeeId ? await getCoffeeByIdFromDb(input.coffeeId) : null;
+  const [recipe, coffee] = await Promise.all([
+    input.recipeId ? getRecipeByIdFromDb(input.recipeId) : null,
+    input.coffeeId ? getCoffeeByIdFromDb(input.coffeeId) : null
+  ]);
   const id = crypto.randomUUID();
 
   if (!coffee) {
     throw new Error("Choose coffee before saving a brew log");
   }
 
-  await db.insert(brewLogsTable).values({
-    id,
-    ownerId: viewerId,
-    recipeId: input.recipeId,
-    coffeeId: coffee.id,
-    title: recipe ? `Brewed ${recipe.title}` : `${input.method} with ${coffee?.name ?? "coffee"}`,
-    method: input.method,
-    doseGrams: input.doseGrams,
-    waterGrams: input.waterGrams,
-    outputGrams: input.outputGrams,
-    temperatureCelsius: input.temperatureCelsius,
-    grindSetting: input.grindSetting,
-    brewTimeSeconds: input.brewTimeSeconds,
-    pressureBars: input.pressureBars,
-    rating: input.rating,
-    tastingNotes: input.tastingNotes,
-    flavorTags: [],
-    visibility: input.visibility
-  });
-
-  if (recipe) {
-    await refreshRecipeStatsInDb(recipe.id);
-    await createNotificationInDb({
-      userId: recipe.author.id,
-      actorId: viewerId,
-      type: "recipe_brewed",
-      title: "Recipe brewed",
-      body: `${actor.displayName} brewed ${recipe.title}.`,
-      href: `/brews/${id}`
+  const actor = recipe ? await getNotificationActor(viewerId) : null;
+  await db.transaction(async (tx) => {
+    await tx.insert(brewLogsTable).values({
+      id,
+      ownerId: viewerId,
+      recipeId: input.recipeId,
+      coffeeId: coffee.id,
+      title: recipe ? `Brewed ${recipe.title}` : `${input.method} with ${coffee?.name ?? "coffee"}`,
+      method: input.method,
+      doseGrams: input.doseGrams,
+      waterGrams: input.waterGrams,
+      outputGrams: input.outputGrams,
+      temperatureCelsius: input.temperatureCelsius,
+      grindSetting: input.grindSetting,
+      brewTimeSeconds: input.brewTimeSeconds,
+      pressureBars: input.pressureBars,
+      rating: input.rating,
+      tastingNotes: input.tastingNotes,
+      flavorTags: [],
+      visibility: input.visibility
     });
-  }
+
+    if (recipe && actor) {
+      await refreshRecipeStatsInDb(recipe.id, tx);
+      await createNotificationInDb(
+        {
+          userId: recipe.author.id,
+          actorId: viewerId,
+          type: "recipe_brewed",
+          title: "Recipe brewed",
+          body: `${actor.displayName} brewed ${recipe.title}.`,
+          href: `/brews/${id}`
+        },
+        tx
+      );
+    }
+  });
 
   return { id };
 }
@@ -1307,9 +1384,6 @@ export async function updateBrewLogInDb(input: {
   visibility: Visibility;
 }) {
   const viewerId = await ensureCurrentIdentity();
-  const existing = await db.query.brewLogs.findFirst({
-    where: and(eq(brewLogsTable.id, input.id), eq(brewLogsTable.ownerId, viewerId))
-  });
   const recipe = input.recipeId ? await getRecipeByIdFromDb(input.recipeId) : null;
   const coffee = input.coffeeId ? await getCoffeeByIdFromDb(input.coffeeId) : null;
 
@@ -1317,38 +1391,42 @@ export async function updateBrewLogInDb(input: {
     throw new Error("Choose coffee before saving a brew log");
   }
 
-  const [updated] = await db
-    .update(brewLogsTable)
-    .set({
-      recipeId: input.recipeId,
-      coffeeId: coffee.id,
-      title: recipe ? `Brewed ${recipe.title}` : `${input.method} with ${coffee?.name ?? "coffee"}`,
-      method: input.method,
-      doseGrams: input.doseGrams,
-      waterGrams: input.waterGrams,
-      outputGrams: input.outputGrams,
-      temperatureCelsius: input.temperatureCelsius,
-      grindSetting: input.grindSetting,
-      brewTimeSeconds: input.brewTimeSeconds,
-      pressureBars: input.pressureBars,
-      rating: input.rating,
-      tastingNotes: input.tastingNotes,
-      visibility: input.visibility
-    })
-    .where(and(eq(brewLogsTable.id, input.id), eq(brewLogsTable.ownerId, viewerId)))
-    .returning({ id: brewLogsTable.id });
+  return db.transaction(async (tx) => {
+    const ownedLog = and(eq(brewLogsTable.id, input.id), eq(brewLogsTable.ownerId, viewerId));
+    const [existing] = await tx
+      .select({ recipeId: brewLogsTable.recipeId })
+      .from(brewLogsTable)
+      .where(ownedLog)
+      .for("update");
+    if (!existing) throw new Error("Brew log not found");
+    const [updated] = await tx
+      .update(brewLogsTable)
+      .set({
+        recipeId: input.recipeId ?? null,
+        coffeeId: coffee.id,
+        title: recipe ? `Brewed ${recipe.title}` : `${input.method} with ${coffee?.name ?? "coffee"}`,
+        method: input.method,
+        doseGrams: input.doseGrams,
+        waterGrams: input.waterGrams,
+        outputGrams: input.outputGrams ?? null,
+        temperatureCelsius: input.temperatureCelsius,
+        grindSetting: input.grindSetting,
+        brewTimeSeconds: input.brewTimeSeconds,
+        pressureBars: input.pressureBars ?? null,
+        rating: input.rating,
+        tastingNotes: input.tastingNotes,
+        visibility: input.visibility
+      })
+      .where(ownedLog)
+      .returning({ id: brewLogsTable.id });
 
-  if (!updated) {
-    throw new Error("Brew log not found");
-  }
+    const recipeIds = [...new Set([existing.recipeId, input.recipeId].filter(Boolean))].sort();
+    for (const recipeId of recipeIds) {
+      if (recipeId) await refreshRecipeStatsInDb(recipeId, tx);
+    }
 
-  await Promise.all(
-    [...new Set([existing?.recipeId, input.recipeId].filter(Boolean) as string[])].map((recipeId) =>
-      refreshRecipeStatsInDb(recipeId)
-    )
-  );
-
-  return updated;
+    return updated;
+  });
 }
 
 export async function deleteBrewLogInDb(id: string) {
@@ -2270,15 +2348,18 @@ export async function getNotificationsFromDb(): Promise<Notification[]> {
   }, seedNotifications);
 }
 
-export async function createNotificationInDb(input: {
-  userId: string;
-  actorId?: string;
-  type: Notification["type"];
-  title: string;
-  body: string;
-  href: string;
-}) {
-  await db.insert(notificationsTable).values({
+export async function createNotificationInDb(
+  input: {
+    userId: string;
+    actorId?: string;
+    type: Notification["type"];
+    title: string;
+    body: string;
+    href: string;
+  },
+  connection: Pick<typeof db, "insert"> = db
+) {
+  await connection.insert(notificationsTable).values({
     id: crypto.randomUUID(),
     userId: input.userId,
     actorId: input.actorId,
@@ -2983,31 +3064,34 @@ export async function backfillRecipeStatsInDb() {
   await Promise.all(rows.map((row) => refreshRecipeStatsInDb(row.id)));
 }
 
-async function refreshRecipeStatsInDb(recipeId: string) {
+async function refreshRecipeStatsInDb(
+  recipeId: string,
+  connection: Pick<typeof db, "select" | "update"> = db
+) {
   const [likesRows, savesRows, commentsRows, brewRows, remixRows] = await Promise.all([
-    db
+    connection
       .select({ id: reactions.id })
       .from(reactions)
       .where(and(eq(reactions.targetType, "recipe"), eq(reactions.targetId, recipeId))),
-    db
+    connection
       .select({ id: saves.id })
       .from(saves)
       .where(and(eq(saves.targetType, "recipe"), eq(saves.targetId, recipeId))),
-    db
+    connection
       .select({ id: comments.id })
       .from(comments)
       .where(and(eq(comments.targetType, "recipe"), eq(comments.targetId, recipeId))),
-    db
+    connection
       .select({ rating: brewLogsTable.rating })
       .from(brewLogsTable)
       .where(eq(brewLogsTable.recipeId, recipeId)),
-    db
+    connection
       .select({ id: recipesTable.id })
       .from(recipesTable)
       .where(eq(recipesTable.parentRecipeId, recipeId))
   ]);
 
-  await db
+  await connection
     .update(recipesTable)
     .set({
       stats: calculateRecipeStats({

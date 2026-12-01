@@ -12,14 +12,12 @@ import { deleteRecipeAction } from "@/lib/server-actions/recipes";
 
 export default async function OwnerRecipePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [recipe, comments] = await Promise.all([
-    getOwnedRecipeById(id),
-    getCommentsForTarget({ targetType: "recipe", targetId: id })
-  ]);
+  const recipe = await getOwnedRecipeById(id);
 
   if (!recipe) {
     notFound();
   }
+  const comments = await getCommentsForTarget({ targetType: "recipe", targetId: recipe.id });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 md:px-6">

@@ -44,7 +44,7 @@ export function BrewTab() {
 
   if (!brew) {
     return (
-      <Link href="/recipes" className="st-tab st-tab--brew" aria-label="Start a brew">
+      <Link href="/brews/new" className="st-tab st-tab--brew" aria-label="Start a brew">
         <Droplet size={24} strokeWidth={1.8} aria-hidden />
       </Link>
     );

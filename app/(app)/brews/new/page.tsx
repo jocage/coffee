@@ -1,44 +1,36 @@
-import { getCoffees, getCurrentUser, getRecipes } from "@/lib/data/queries";
-import { Card, CardTitle } from "@/components/ui/card";
+import { getCoffees, getCurrentUser } from "@/lib/data/queries";
+import { getBrewRecipeOptionsFromDb } from "@/lib/data/repositories";
+import { Card } from "@/components/ui/card";
 import { BrewLogForm } from "@/components/forms/brew-log-form";
 
 export default async function NewBrewLogPage({
   searchParams
 }: {
-  searchParams: Promise<{
-    recipeId?: string;
-    dose?: string;
-    water?: string;
-    temperature?: string;
-    grind?: string;
-    time?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const [recipes, coffees, user] = await Promise.all([
-    getRecipes(),
-    getCoffees(),
-    getCurrentUser()
-  ]);
+  const [params, user, coffees] = await Promise.all([searchParams, getCurrentUser(), getCoffees()]);
+  const { recipeId, ...settings } = Object.fromEntries(
+    ["recipeId", "dose", "water", "temperature", "grind", "time"].map((key) => [
+      key,
+      typeof params[key] === "string" ? params[key] : undefined
+    ])
+  );
+  const recipes = await getBrewRecipeOptionsFromDb(user.id, recipeId);
+  const actualSettings = Object.values(settings).some((value) => value !== undefined)
+    ? settings
+    : undefined;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-5 md:px-6">
-      <h1 className="mb-5 text-3xl font-bold">How was it?</h1>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="mb-5 text-2xl font-semibold">Log a brew</h1>
       <Card>
-        <CardTitle>Keep a memory of this cup.</CardTitle>
         <BrewLogForm
+          key={JSON.stringify({ recipeId, actualSettings })}
           recipes={recipes}
-          coffees={coffees}
-          defaultRecipeId={params.recipeId}
+          coffees={coffees.map(({ id, name, roaster }) => ({ id, name, roaster }))}
+          defaultRecipeId={recipeId}
           defaultVisibility={user.defaultVisibility}
-          actualSettings={{
-            dose: params.dose,
-            water: params.water,
-            temperature: params.temperature,
-            grind: params.grind,
-            time: params.time
-          }}
-          submitLabel="Save to journal"
+          actualSettings={actualSettings}
         />
       </Card>
     </div>

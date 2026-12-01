@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_noStore as noStore } from "next/cache";
+import { cache } from "react";
 import {
   getBrewLogsFromDb,
   getBrewLogByIdFromDb,
@@ -55,10 +56,10 @@ import { recipes as seedRecipes } from "@/lib/data/seed";
 import { canReadVisibility } from "@/lib/permissions/visibility";
 import { filterRecipesForSetup, sortRecipesForSetup } from "@/modules/recipes/recommendations";
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async function getCurrentUser() {
   noStore();
   return getViewerFromDb();
-}
+});
 
 export async function getOptionalCurrentUser() {
   noStore();
@@ -193,11 +194,6 @@ export async function getSavedRecipes(filters?: {
   return filterRecipeList(filtered, filters, viewer);
 }
 
-export async function getRecipes() {
-  noStore();
-  return getRecipesFromDb();
-}
-
 export async function getPreviewRecipe(): Promise<Recipe> {
   noStore();
   const [recipe] = await getRecipesFromDb();
@@ -206,7 +202,7 @@ export async function getPreviewRecipe(): Promise<Recipe> {
 
 export async function getRecipeById(id: string) {
   noStore();
-  const recipe = await getRecipeByIdFromDb(id);
+  const recipe = await getRecipeByIdFromDb(id.replace(/%3A/gi, ":"));
   if (!recipe) {
     return null;
   }
@@ -216,7 +212,7 @@ export async function getRecipeById(id: string) {
 
 export async function getOwnedRecipeById(id: string) {
   noStore();
-  return getOwnedRecipeByIdFromDb(id);
+  return getOwnedRecipeByIdFromDb(id.replace(/%3A/gi, ":"));
 }
 
 export async function getPublicRecipe(handle: string, slug: string): Promise<Recipe | null> {
